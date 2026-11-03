@@ -273,6 +273,11 @@ async function main() {
         const phase = document.querySelector('.tcg-arena')?.dataset.matchPhase;
         return phase === 'main' && Boolean(document.querySelector('.tcg-actions button:not(:disabled)'));
       })()`), "player main phase with an enabled action", 30_000);
+      // Capture the genuine, unobstructed battlefield BEFORE injecting the
+      // synthetic striped STRESS placeholders. Density screenshots are test
+      // fixtures and must not be mistaken for the shipped arena artwork.
+      await settle(cdp);
+      await capture(cdp, "battlefield-clean-1280x720.png");
       const fixture = await installDensityStressFixture(cdp);
       assert.equal(fixture.ok, true, `could not install notebook density stress fixture: ${JSON.stringify(fixture)}`);
       await settle(cdp);
