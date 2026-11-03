@@ -529,3 +529,26 @@
     opacity: 1 !important;
   }
 }
+
+/* Obsidian Altar 3.2: eliminate the legacy cinematic lane projections.
+   The blue/striped bands are painted by older ::before/::after lane layers.
+   These pseudo-elements are purely decorative, never gameplay hit targets. */
+@media (min-width: 901px) {
+  .tcg-arena:has(.card-shell[data-card-presentation="full-art"]) .tcg-row::before,
+  .tcg-arena:has(.card-shell[data-card-presentation="full-art"]) .tcg-row::after {
+    content: none !important;
+    display: none !important;
+  }
+  .tcg-arena:has(.card-shell[data-card-presentation="full-art"]) .tcg-row {
+    background-image:
+      radial-gradient(ellipse at 50% 50%, rgba(192,125,49,.16), transparent 68%),
+      linear-gradient(180deg, #3c2b1c 0%, #251c15 13%, #15120f 50%, #2d2117 87%, #402c1b 100%) !important;
+    background-color: #211810 !important;
+  }
+  .tcg-arena:has(.card-shell[data-card-presentation="full-art"]) .tcg-row-label {
+    background: #23170e !important;
+    border: 1px solid rgba(231,175,91,.7) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
