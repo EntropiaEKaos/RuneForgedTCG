@@ -1,0 +1,57 @@
+name: Publish AWS staging image (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        type: boolean
+        description: 'Publish an immutable staging image to ECR (no deployment)'
+        required: true
+        default: false
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.confirm && vars.AWS_STAGING_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: aws-staging-forged
+      cancel-in-progress: false
+    env:
+      AWS_REGION: ${{ vars.AWS_STAGING_REGION }}
+      ECR_URI: ${{ vars.AWS_STAGING_ECR_URI }}
+      AWS_ROLE_ARN: ${{ vars.AWS_STAGING_ROLE_ARN }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate staging configuration and build image
+        run: |
+          : "${AWS_REGION:?Missing AWS_STAGING_REGION}" "${ECR_URI:?Missing AWS_STAGING_ECR_URI}" "${AWS_ROLE_ARN:?Missing AWS_STAGING_ROLE_ARN}" "${NEXT_PUBLIC_APP_URL:?Missing staging public URL}"
+          [[ "$ECR_URI" =~ ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+$ ]] || exit 1
+          [[ "$ECR_URI" == */forged && "$ECR_URI" == *".ecr.$AWS_REGION.amazonaws.com/"* ]] || exit 1
+          TAG="sha-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "IMAGE_TAG=$TAG" >> "$GITHUB_ENV"
+          docker build --build-arg NEXT_PUBLIC_APP_URL="$NEXT_PUBLIC_APP_URL" --build-arg RUNEFORGE_DEPLOY_SHA="$GITHUB_SHA" --build-arg RUNEFORGE_DEPLOY_ENV=staging --tag "$ECR_URI:$TAG" .
+      - name: Assume repository-scoped AWS role
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Publish immutable image
+        run: |
+          registry="${ECR_URI%%/*}"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+          docker push "$ECR_URI:$IMAGE_TAG"
+          repository="${ECR_URI#*/}"
+          digest=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$IMAGE_TAG" --query 'imageDetails[0].imageDigest' --output text)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+          printf "### Immutable staging image\n\n\x60%s@%s\x60\n" "$ECR_URI" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove local registry credentials
+        if: always()
+        run: |
+          if [ -n "$ECR_URI" ]; then docker logout "${ECR_URI%%/*}" || true; fi
