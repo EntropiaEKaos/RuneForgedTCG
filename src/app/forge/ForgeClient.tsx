@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import workbench from "./deck-workbench.module.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import CardTip from "@/components/CardTip";
 import { useCatalogRevision } from "@/components/CatalogContext";
@@ -320,7 +321,7 @@ export default function ForgeClient() {
   };
 
   return (
-    <main className="rf-app-page">
+    <main className={`rf-app-page ${workbench.page}`}>
       <SiteNav />
       <div className="rf-app-shell">
         <header className="rf-app-heading">
@@ -428,17 +429,17 @@ export default function ForgeClient() {
             <span className="text-xs text-slate-500">{pool.length} carta(s) disponível(is)</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            {REGIONS.map((region) => <button type="button" key={region} onClick={() => setFilter(region)} className={`rounded-full border px-3 py-1 text-xs font-black ${filter === region ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/[.025] text-slate-400 hover:text-white"}`}>{region === "All" ? "Todas regiões" : region}</button>)}
+            {REGIONS.map((region) => <button type="button" key={region} onClick={() => setFilter(region)} aria-pressed={filter === region} className={`rounded-full border px-3 py-1 text-xs font-black ${filter === region ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/[.025] text-slate-400 hover:text-white"}`}>{region === "All" ? "Todas regiões" : region}</button>)}
             <label className="ml-auto min-w-[220px] flex-1 md:max-w-sm"><span className="sr-only">Buscar cartas</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar carta, raça ou habilidade…" className="input w-full" /></label>
           </div>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
-          <section aria-label="Catálogo de cartas para o deck">
+        <div className={workbench.workbench}>
+          <section className={workbench.catalog} aria-label="Catálogo de cartas para o deck">
             {pool.length === 0 ? (
               <div className="rounded-2xl border border-white/10 bg-slate-950/45 px-6 py-12 text-center"><div className="text-4xl">◇</div><h3 className="mt-3 font-black text-white">Nenhuma carta disponível</h3><p className="mt-2 text-sm text-slate-400">Ajuste região, busca ou formato para ampliar o catálogo.</p></div>
             ) : (
-              <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
+              <div className={workbench.pool}>
                 {pool.map((card) => {
                   const amount = counts.get(card.defId) ?? 0;
                   const disabled = amount >= maxCopies || list.length >= deckMax;
@@ -448,15 +449,16 @@ export default function ForgeClient() {
             )}
           </section>
 
-          <aside className="self-start rounded-2xl border border-white/10 bg-slate-950/60 p-4 lg:sticky lg:top-4" aria-label="Deck em construção">
+          <aside className={`self-start rounded-xl ${workbench.deckPanel}`} aria-label="Deck em construção">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Deck atual</p><h3 className="mt-1 truncate text-lg font-black text-amber-100">{emoji} {name}</h3><p className="mt-1 text-[10px] text-slate-400">{check.regions.join(" · ") || "Identidade ainda em aberto"}</p></div>
               <span className={`rounded-full border px-2 py-1 text-xs font-black ${check.ok ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200" : "border-red-400/25 bg-red-400/10 text-red-200"}`}>{list.length}/{deckMax}</span>
             </div>
 
+            <DeckManaPanel cards={list} />
             <DeckInsightPanel insight={insight} />
 
-            <ul className="mt-3 max-h-[360px] space-y-1 overflow-y-auto pr-1 text-xs">
+            <ul className={`mt-3 space-y-1 text-xs ${workbench.deckList}`}>
               {[...counts.entries()].sort((a, b) => getCard(a[0]).cost - getCard(b[0]).cost || getCard(a[0]).name.localeCompare(getCard(b[0]).name)).map(([id, amount]) => {
                 const card = getCard(id);
                 const style = REGION_STYLE[card.region];
@@ -508,4 +510,37 @@ function DeckInsightPanel({ insight }: { insight: DeckInsight }) {
       {insight.recommendations[0] && <p><small>PRÓXIMA MELHORIA</small>{insight.recommendations[0]}</p>}
     </section>
   );
+}
+
+/** Read-only projection of the current local deck; no validation or economy authority. */
+function DeckManaPanel({ cards }: { cards: string[] }) {
+  const buckets = Array.from({ length: 8 }, () => 0);
+  let mana = 0;
+  let units = 0;
+  let spells = 0;
+  let other = 0;
+  for (const id of cards) {
+    const card = getCard(id);
+    const cost = Math.max(0, card.cost);
+    buckets[Math.min(7, Math.floor(cost))] += 1;
+    mana += cost;
+    if (card.type === "Unit") units += 1;
+    else if (card.type === "Spell") spells += 1;
+    else other += 1;
+  }
+  const peak = Math.max(1, ...buckets);
+  return <section className={workbench.analytics} aria-label="Curva de mana do deck" data-deck-card-count={cards.length}>
+    <h4>Curva de mana</h4>
+    <div className={workbench.metrics}>
+      <span><strong>{cards.length ? (mana / cards.length).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—"}</strong>Custo médio</span>
+      <span><strong>{units}</strong>Unidades</span>
+      <span><strong>{spells}</strong>Feitiços</span>
+      <span><strong>{other}</strong>Outras cartas</span>
+    </div>
+    <ul className={workbench.curve} aria-label="Cartas por custo de mana">
+      {buckets.map((count, index) => <li key={index} aria-label={`Custo ${index === 7 ? "7 ou mais" : index}: ${count} cartas`}>
+        <strong>{count}</strong><span className={workbench.barTrack} aria-hidden="true"><i style={{ height: `${count / peak * 100}%` }} /></span><span>{index === 7 ? "7+" : index}</span>
+      </li>)}
+    </ul>
+  </section>;
 }
