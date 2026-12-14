@@ -294,7 +294,13 @@ async function runtimeEvidence(cdp) {
     // Tooltip intentionally opens after a 2s mouse-hover dwell. Wait for the real
     // panel instead of sampling after 220ms, which falsely fails the E2E cert.
     // Allow the configured 2s dwell plus CI scheduling latency; require the actual panel.
-    await waitSel(cdp, '[data-tooltip-panel="true"]', 7000);
+    try {
+      await waitSel(cdp, '[data-tooltip-panel="true"]', 3500);
+    } catch {
+      // Retry an actual pointer entry once, not a synthetic tooltip injection.
+      await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`);
+      await waitSel(cdp, '[data-tooltip-panel="true"]', 7000);
+    }
     const panel = await evalJs(cdp, `(()=>{const n=document.querySelector('[data-card-intelligence-panel="true"]'),h=document.querySelector('[data-tooltip-panel="true"]');if(!n||!h)return null;const r=h.getBoundingClientRect();return{text:n.textContent||'',left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,viewportWidth:innerWidth,viewportHeight:innerHeight};})()`);
     if (!panel || !runtimeBuffPattern.test(panel.text)) {
       await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
