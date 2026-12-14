@@ -430,3 +430,57 @@ body:has(.rf-client-home-v2) .rf-client-resource, body:has(.rf-client-home-v2) .
 .rf-market-v2 article[data-rarity] h2{font-size:18px;}
 .rf-market-v2 article[data-rarity] > div:first-child{flex-wrap:wrap;}
 .rf-market-v2 button:focus-visible,.rf-market-v2 a:focus-visible,.rf-market-v2 input:focus-visible,.rf-market-v2 select:focus-visible{outline:2px solid #f6dfa6;outline-offset:3px;}
+
+
+/* Client 2.0.9 — cinematic desktop navigation. Only the explicit metagame allowlist opts in. */
+@media (min-width: 1200px) {
+  body:has(.rf-client-shell[data-cinematic-nav="true"]) {
+    --forged-client-rail: 0px;
+    --forged-client-topbar: 120px;
+    padding-left: 0;
+    padding-top: var(--forged-client-topbar);
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-topbar {
+    left: 0; height: 62px; padding-inline: 24px;
+    grid-template-columns: minmax(230px,1fr) auto minmax(230px,1fr);
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail {
+    top: 62px; bottom: auto; left: 0; right: 0; width: auto; height: 58px;
+    display: flex; flex-direction: row; align-items: stretch; justify-content: space-between;
+    gap: 12px; padding: 4px 20px; border-right: 0; border-bottom: 1px solid #d7b66b44;
+    background: linear-gradient(180deg,#111b27,#080d15); overflow-x: auto; overflow-y: hidden;
+    box-shadow: 0 10px 24px #0005;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-primary,
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-utility {
+    display: flex; flex: 0 0 auto; gap: 4px; padding: 0; border: 0; align-items: stretch;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-utility {
+    margin-left: auto; padding-left: 10px; border-left: 1px solid #d7b66b26;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link {
+    display: flex; align-items: center; justify-content: center; min-height: 48px; gap: 6px; padding: 0 9px;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link span {
+    max-width: none; font-size: 10px; font-weight: 700; letter-spacing: .025em;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-glyph { width: 18px; height: 18px; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link::before {
+    left: 9px; right: 9px; top: auto; bottom: 0; width: auto; height: 2px;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link[data-accent="true"] { margin: 0; }
+}
+@media (max-width: 900px) {
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-resource { display: inline-flex; min-width: 36px; padding-inline: 7px; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-resource b { display: none; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail { overflow-x: auto; }
+}
+/* Keep focus targets visible below fixed chrome and refine the readable metal palette. */
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page { scroll-margin-top: var(--forged-client-topbar); }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page :is(h1,h2,h3,section[aria-label],section[aria-labelledby],aside[aria-label]) { scroll-margin-top: calc(var(--forged-client-topbar) + 12px); }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page :is(a,button,input,select,textarea):focus-visible { outline: 2px solid #f5dfa5; outline-offset: 2px; }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page .rf-app-heading p { color: #b8c4d0; }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page .rf-app-heading h1 { color: #f0e2c2; }
+@media (prefers-reduced-motion: reduce) {
+  body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page .rf-button { transition: none !important; }
+}
