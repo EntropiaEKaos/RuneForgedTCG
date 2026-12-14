@@ -350,6 +350,8 @@ export default function ProfileClient() {
                   ))}
                 </nav>
                 <div className="border-t border-white/8 p-3">
+                  <Link href="/friends" className="mb-2 flex items-center justify-between border border-white/15 bg-white/[.035] px-3 py-3 text-xs font-bold text-slate-200 hover:border-amber-200/45">MEUS ALIADOS <span aria-hidden="true">→</span></Link>
+                  <Link href="/community" className="mb-2 flex items-center justify-between border border-white/15 bg-white/[.035] px-3 py-3 text-xs font-bold text-slate-200 hover:border-amber-200/45">COMUNIDADE <span aria-hidden="true">→</span></Link>
                   <Link href="/play" onClick={() => trackClientEvent("journey.play_intent", { source: "profile" })} className="flex items-center justify-between border border-amber-100/30 bg-amber-200/[.08] px-3 py-3 text-[10px] font-black uppercase tracking-[.16em] text-amber-100 hover:bg-amber-200/[.13]">JOGAR <span>→</span></Link>
                 </div>
               </aside>
