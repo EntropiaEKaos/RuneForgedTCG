@@ -365,6 +365,7 @@ export default function MarketClient() {
                         type="button"
                         key={asset.id}
                         aria-pressed={selected}
+                        data-trade-offer-asset={asset.id}
                         disabled={limitReached}
                         onClick={() => toggleOfferedAsset(asset.id)}
                         className={`w-full rounded-lg border p-3 text-left transition ${selected ? "border-amber-300/50 bg-amber-300/[.08]" : "border-white/10 bg-white/[.02] hover:border-white/20"} disabled:cursor-not-allowed disabled:opacity-35`}
