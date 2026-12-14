@@ -88,6 +88,7 @@ export default async function HomePage() {
                 <Link href="/play" className="rf-home-v2-play group inline-flex min-w-[220px] items-center justify-between border border-amber-100/35 bg-[linear-gradient(180deg,rgba(198,157,77,.22),rgba(118,86,31,.18))] px-6 py-4 font-[var(--font-display)] text-sm font-black tracking-[.16em] text-[#fff0c5] shadow-[0_15px_36px_rgba(0,0,0,.25)] transition hover:-translate-y-0.5 hover:border-amber-100/55 hover:bg-amber-100/15"><span className="flex items-center gap-3"><i className="not-italic">⚔</i> JOGAR</span><b className="transition group-hover:translate-x-1">→</b></Link>
                 <Link href="/ranked" className="border border-white/12 bg-black/25 px-5 py-4 text-[10px] font-bold uppercase tracking-[.18em] text-slate-300 transition hover:-translate-y-0.5 hover:border-white/20 hover:text-white">FILA RANKED</Link>
                 <Link href="/profile" className="border border-white/10 bg-black/20 px-5 py-4 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 transition hover:border-amber-100/20 hover:text-amber-100">MEU PERFIL</Link>
+                <Link href="/modes" className="border border-amber-200/25 bg-black/30 px-5 py-4 text-[11px] font-bold uppercase tracking-[.12em] text-amber-100 transition hover:border-amber-100/60">TODOS OS MODOS →</Link>
               </div>
             </div>
           </section>
