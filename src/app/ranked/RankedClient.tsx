@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import competitive from "./competitive-center.module.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SiteNav from "@/components/SiteNav";
@@ -215,7 +216,7 @@ export default function RankedClient() {
   }, []);
 
   return (
-    <main className="rf-app-page">
+    <main className={`rf-app-page ${competitive.page}`}>
       <SiteNav />
       <div className="rf-app-shell">
         <header className="rf-app-heading">
@@ -255,7 +256,7 @@ export default function RankedClient() {
               <div className="bg-slate-950/25 p-5 md:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-5">
                   <div className="flex items-center gap-4">
-                    <div className="text-6xl" aria-hidden="true">{data.player.tier.icon}</div>
+                    <RankCrest tier={data.player.tier} large />
                     <div>
                       <p className="text-[10px] font-black uppercase tracking-[.18em] text-white/60">Classificação atual</p>
                       <h2 id="rank-card-heading" className="mt-1 text-3xl font-black text-white">{data.player.tier.name}</h2>
@@ -270,6 +271,8 @@ export default function RankedClient() {
                     <RankMetric label="Win rate" value={`${winRate}%`} tone="text-white" />
                   </div>
                 </div>
+
+                <RankProgress player={data.player} tiers={data.tiers} />
 
                 <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,.8fr)]">
                   <div className="rounded-xl border border-white/10 bg-slate-950/30 p-4">
@@ -333,8 +336,8 @@ export default function RankedClient() {
               <div><p className="text-[10px] font-black uppercase tracking-[.18em] text-slate-500">Progressão competitiva</p><h3 id="rank-tiers-heading" className="mt-1 text-lg font-black text-white">Todas as ligas</h3></div>
               <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7">
                 {data.tiers.map((tier) => (
-                  <div key={tier.name} className={`rounded-xl border bg-gradient-to-br ${tier.gradient} p-3 text-center ${tier.name === data.player.tier.name ? "border-white/70 ring-1 ring-white/50" : "border-white/10 opacity-70"}`}>
-                    <div className="text-3xl">{tier.icon}</div><p className="mt-1 font-black text-white">{tier.name}</p><p className="text-xs text-white/70">{tier.minMmr}+</p>
+                  <div key={tier.name} data-current={tier.name === data.player.tier.name} className={`${competitive.tierTile} rounded-xl border bg-gradient-to-br ${tier.gradient} p-3 text-center ${tier.name === data.player.tier.name ? "border-white/70 ring-1 ring-white/50" : "border-white/10 opacity-70"}`}>
+                    <RankCrest tier={tier} /><p className="mt-1 font-black text-white">{tier.name}</p><p className="text-xs text-white/70">{tier.minMmr}+</p>
                   </div>
                 ))}
               </div>
@@ -357,4 +360,32 @@ function RankMetric({ label, value, tone }: { label: string; value: string | num
 
 function EmptyState({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
   return <div className="rounded-2xl border border-white/10 bg-slate-950/45 px-6 py-16 text-center"><div className="text-4xl">◇</div><h2 className="mt-3 text-xl font-black text-white">{title}</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-400">{text}</p>{action && <div className="mt-5 flex justify-center">{action}</div>}</div>;
+}
+
+const CREST_COLORS: Record<string, string> = { Bronze: "#d99a68", Prata: "#d5dfed", Ouro: "#efc66b", Platina: "#8be0da", Diamante: "#93bcff", Mestre: "#c9a0ff", "Grão-Mestre": "#ffe1a0" };
+
+function RankCrest({ tier, large = false }: { tier: RankTier; large?: boolean }) {
+  const accent = CREST_COLORS[tier.name] ?? "#d7b66b";
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 100 112" className={`${competitive.crest} ${large ? competitive.heroCrest : competitive.tierCrest}`}>
+    <path d="M50 3 90 23 85 69Q80 91 50 108 20 91 15 69L10 23Z" fill="#080d16" stroke={accent} strokeWidth="2"/>
+    <path d="M50 10 82 27 77 68Q72 86 50 98 28 86 23 68L18 27Z" fill={accent} fillOpacity=".15" stroke={accent} strokeOpacity=".55"/>
+    <path d="M50 22 73 50 50 79 27 50Z" fill="none" stroke={accent} strokeWidth="1.5"/>
+    <path d="M50 32 63 50 50 68 37 50Z" fill={accent} fillOpacity=".65" stroke={accent}/>
+    <path d="M16 36 4 44 13 69M84 36 96 44 87 69M34 88 50 96 66 88" fill="none" stroke={accent} strokeWidth="2"/>
+    {(tier.name === "Mestre" || tier.name === "Grão-Mestre") && <path d="M31 18 37 5 50 15 63 5 69 18" fill={accent} fillOpacity=".6" stroke={accent}/>}
+  </svg>;
+}
+
+function RankProgress({ player, tiers }: { player: RankedData["player"]; tiers: RankTier[] }) {
+  // The server supplies both the current tier and thresholds. This is display only.
+  const next = [...tiers].sort((a, b) => a.minMmr - b.minMmr).find((tier) => tier.minMmr > player.tier.minMmr);
+  const span = next ? next.minMmr - player.tier.minMmr : 0;
+  const percent = span > 0 ? Math.min(100, Math.max(0, Math.round((player.mmr - player.tier.minMmr) / span * 100))) : 0;
+  return <section className={competitive.rankProgress} aria-label="Progresso para a próxima liga">
+    <header><span>{next ? `Rumo a ${next.name}` : "Liga máxima do circuito"}</span><span>{player.mmr} MMR</span></header>
+    {next && span > 0 ? <>
+      <div className={competitive.track} role="progressbar" aria-label="Progresso da liga" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }} /></div>
+      <p>{Math.max(0, next.minMmr - player.mmr)} MMR até a próxima liga · meta: {next.minMmr} MMR</p>
+    </> : <p>Seu progresso é acompanhado pelo MMR registrado no servidor.</p>}
+  </section>;
 }
