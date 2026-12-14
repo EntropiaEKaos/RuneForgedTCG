@@ -49,3 +49,11 @@ assert.ok(doc.includes("game or match authority") && doc.includes("player progre
 assert.ok(doc.includes("No FORGED Client 1.0 slice is promoted from static CSS or source inspection alone"), "Full visual/browser certification remains mandatory");
 
 console.log("FORGED CLIENT 1.0 META UI COMPATIBILITY: PASS");
+
+// Client 2.0.9: desktop navigation is restricted to the deliberate route allowlist.
+const cinematicRoutes = nav.match(/const CINEMATIC_SURFACES = \[([^\]]+)\]/)?.[1] ?? "";
+assert.ok(cinematicRoutes.includes('"/collection"') && cinematicRoutes.includes('"/forge"') && cinematicRoutes.includes('"/ranked"'), "Cinematic meta routes remain discoverable");
+for (const route of ["/play", "/pvp", "/simulate", "/commander", "/spectate", "/replay", "/draft"]) {
+  assert.ok(!cinematicRoutes.includes(`"${route}"`), `Combat or unknown route must not opt into cinematic desktop chrome: ${route}`);
+}
+assert.ok(clientCss.includes("@media (min-width: 1200px)") && clientCss.includes('--forged-client-topbar: 120px;') && clientCss.includes('top: 62px; bottom: auto;'), "Cinematic desktop chrome must reserve room for both navigation rows");
