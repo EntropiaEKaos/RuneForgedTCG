@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import gallery from "./collection-gallery.module.css";
 import { useCallback, useMemo, useState } from "react";
 import CardTip from "@/components/CardTip";
 import CollectionsShowcase from "@/components/CollectionsShowcase";
@@ -141,6 +142,7 @@ export default function CollectionClient() {
   const [actionKey, setActionKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [density, setDensity] = useState<"compact" | "showcase">("showcase");
 
   const [regionFilter, setRegionFilter] = useState<Region | "All">("All");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
@@ -310,7 +312,7 @@ export default function CollectionClient() {
   };
 
   return (
-    <main className="rf-app-page">
+    <main className={`rf-app-page ${gallery.galleryPage}`}>
       <SiteNav />
       <div className="rf-app-shell">
         <header className="rf-app-heading">
@@ -411,34 +413,39 @@ export default function CollectionClient() {
         ) : filtered.length === 0 ? (
           <EmptyState title="Nenhuma carta corresponde aos filtros" text="A coleção está carregada; ajuste ou limpe os filtros para voltar ao catálogo." action={<button type="button" className="rf-button rf-button-secondary" onClick={clearFilters}>LIMPAR FILTROS</button>} />
         ) : (
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className={gallery.galleryLayout}>
             <section aria-label="Cartas da coleção">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              <div className={gallery.galleryToolbar}>
+                <div><h2>Galeria de cartas</h2><p>{filtered.length} cartas · escolha uma para consultar suas cópias e opções de forja.</p></div>
+                <div className={gallery.density} role="group" aria-label="Tamanho das cartas">
+                  <button type="button" aria-pressed={density === "showcase"} onClick={() => setDensity("showcase")}>Galeria</button>
+                  <button type="button" aria-pressed={density === "compact"} onClick={() => setDensity("compact")}>Compacto</button>
+                </div>
+              </div>
+              <div className={gallery.galleryGrid} data-density={density}>
                 {filtered.map((card) => {
                   const selected = selectedCardId === card.defId;
                   return (
-                    <button
-                      type="button"
-                      key={card.defId}
-                      onClick={() => setSelectedCardId(card.defId)}
-                      aria-pressed={selected}
-                      aria-label={`${card.name}, ${RARITY_LABEL[card.rarity]}, ${card.owned} de ${duplicateCap} cópias`}
-                      className={`group relative flex min-w-0 flex-col items-center gap-2 rounded-xl border p-2 text-left transition ${selected ? "border-amber-400/70 bg-amber-400/10" : "border-white/10 bg-white/[.025] hover:border-white/25 hover:bg-white/[.045]"} ${card.owned === 0 ? "opacity-55" : ""}`}
-                    >
-                      {card.shiny && <span className="absolute right-2 top-2 z-10 rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-cyan-200">Brilhante</span>}
-                      {(card.printings?.specialCopies ?? 0) > 0 && <span className="absolute left-2 top-2 z-10 rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-200">{card.printings?.specialCopies} variante(s)</span>}
-                      <div className={`pointer-events-none transition ${card.owned === 0 ? "grayscale" : "group-hover:-translate-y-0.5"}`}><CardTip defId={card.defId} size="sm" /></div>
-                      <div className="flex w-full items-center justify-between gap-2 px-1 text-[10px]">
-                        <span className={`font-black uppercase tracking-wider ${RARITY_COLOR[card.rarity]}`}>{RARITY_LABEL[card.rarity]}</span>
-                        <span className="font-black text-slate-200">{card.owned}/{duplicateCap}</span>
+                    <article key={card.defId} className={gallery.galleryTile} data-rarity={card.rarity} data-selected={selected} data-owned={card.owned > 0}>
+                      <div className={gallery.galleryArt}>
+                        <CardTip defId={card.defId} size={density === "showcase" ? "md" : "sm"} />
                       </div>
-                    </button>
+                      <button type="button" onClick={() => setSelectedCardId(card.defId)} aria-pressed={selected}
+                        aria-label={`${card.name}, ${RARITY_LABEL[card.rarity]}, ${card.owned} de ${duplicateCap} cópias`}
+                        className={gallery.gallerySelect}>
+                        <strong>{card.name}</strong>
+                        <span className={gallery.galleryMeta}><span>{RARITY_LABEL[card.rarity]}</span><span>{card.owned}/{duplicateCap}</span></span>
+                        <span className={gallery.galleryStatus}>{card.owned === 0 ? "Não obtida" : card.owned >= duplicateCap ? "Completa" : "Na coleção"}</span>
+                        {card.shiny && <span className="text-xs font-bold text-cyan-200">Brilhante</span>}
+                        {(card.printings?.specialCopies ?? 0) > 0 && <span className="text-xs font-bold text-amber-200">{card.printings?.specialCopies} variante(s)</span>}
+                      </button>
+                    </article>
                   );
                 })}
               </div>
             </section>
 
-            <aside className="self-start rounded-2xl border border-white/10 bg-slate-950/55 p-4 lg:sticky lg:top-4" aria-label="Detalhes e ações da carta">
+            <aside className={`self-start rounded-xl border ${gallery.detailPanel}`} aria-label="Detalhes e ações da carta">
               {selectedCard ? (
                 <CardEconomyPanel card={selectedCard} duplicateCap={duplicateCap} dust={player?.dust ?? 0} busy={Boolean(actionKey)} actionKey={actionKey} onAction={doAction} />
               ) : (
