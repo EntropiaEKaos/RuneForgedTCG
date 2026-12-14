@@ -1,0 +1,19 @@
+/* Client 2.0.6 — Competitive center, scoped to this route. */
+.page .crest { display:block; width:72px; height:80px; flex-shrink:0; filter:drop-shadow(0 4px 12px #0008); }
+.page .heroCrest { width:112px; height:124px; }
+.page .tierCrest { width:64px; height:72px; margin:0 auto 4px; }
+.page .tierTile { border-radius:4px; min-height:145px; padding:12px 7px; }
+.page .tierTile[data-current="true"] { border-color:#f0d18e!important; box-shadow:0 0 0 1px #d7b66b70,inset 0 0 24px #d7b66b18; }
+.page .tierTile[data-current="false"] { opacity:.86; }
+.page .rankProgress { margin:18px 0 0; padding:12px 15px; background:#080e17e8; border:1px solid #d7b66b40; }
+.page .rankProgress header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; color:#e9d6ad; font-size:13px; font-weight:800; }
+.page .rankProgress p { margin-top:8px; color:#c2cdda; font-size:12px; }
+.track { height:8px; margin-top:10px; background:#263344; overflow:hidden; border-radius:3px; }
+.track span { display:block; height:100%; background:linear-gradient(90deg,#8d632e,#efd795); }
+.page :global([aria-labelledby="rank-card-heading"]) > div { background:linear-gradient(135deg,#152132e8,#080c14f5)!important; }
+.page :global([aria-labelledby="ranked-history-heading"]),.page :global([aria-labelledby="ranked-leaderboard-heading"]),.page :global([aria-labelledby="rank-tiers-heading"]) { background:linear-gradient(145deg,#15202e,#080e16)!important; }
+.page :global([aria-label="Estado do competitivo"]) > div { min-width:0; min-height:105px; }
+.page :global([aria-label="Estado do competitivo"]) > div > p:first-child { font-size:11px; color:#aebccb; }
+.page :global([aria-labelledby="rank-card-heading"]) button:focus-visible,.page a:focus-visible,.page select:focus-visible { outline:2px solid #f5dfa5; outline-offset:3px; }
+@media(max-width:520px){.page .heroCrest{width:72px;height:80px}.page .tierCrest{width:52px;height:60px}.page .tierTile{min-height:120px}.page .rankProgress{padding:10px}}
+@media(prefers-reduced-motion:reduce){.page *{transition-duration:.001ms!important;animation-duration:.001ms!important}}
