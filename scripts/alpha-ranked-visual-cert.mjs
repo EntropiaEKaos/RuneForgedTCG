@@ -180,6 +180,7 @@ async function rankedEvidence(cdp) {
       bodyText: document.body?.innerText || '',
       status: q('[aria-label="Estado do competitivo"]'),
       hero: q('[aria-labelledby="rank-card-heading"]'),
+      tierProgress: q('[aria-label="Progresso para a próxima liga"]'),
       deck: q('[aria-label="Deck ranqueado certificado"]'),
       history: q('[aria-labelledby="ranked-history-heading"]'),
       leaderboard: q('[aria-labelledby="ranked-leaderboard-heading"]'),
@@ -268,6 +269,7 @@ async function main() {
       await waitUntil(() => evaluate(cdp, `Boolean(document.querySelector('[aria-labelledby="rank-card-heading"]'))`), "Ranked current-rank hero");
       await evaluate(cdp, "window.scrollTo(0, 0)");
       const top = await rankedEvidence(cdp);
+      assert.ok(top.tierProgress, "Ranked must render server-derived tier progress");
       assert.ok(top.href.endsWith("/ranked"), `expected /ranked, got ${top.href}`);
       assert.ok(top.scrollWidth <= top.innerWidth + 2, `Ranked has horizontal overflow: ${top.scrollWidth}px > ${top.innerWidth}px`);
       assert.match(top.bodyText, /Ranked do Nexus/);
