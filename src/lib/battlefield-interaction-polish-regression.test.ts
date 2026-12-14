@@ -7,6 +7,7 @@ const source = (path: string) => readFileSync(path, "utf8");
 test("card tooltip waits two seconds before opening on mouse hover", () => {
   const tooltip = source("src/components/Tooltip.tsx");
   assert.match(tooltip, /HOVER_OPEN_MS = 2000/);
+  assert.match(tooltip, /onMouseMove=\{\(event\) => \{[\s\S]*?beginHover\(event.clientX, event.clientY\)/, "a missed mouse-enter must recover through real movement");
   assert.match(tooltip, /setTimeout\(\(\) => \{[\s\S]*?setPos\(hoverPoint\.current\)[\s\S]*?HOVER_OPEN_MS\)/);
   assert.match(tooltip, /onMouseLeave=\{\(\) => \{ clearHoverTimer\(\); scheduleClose\(\); \}\}/);
 });
