@@ -312,3 +312,38 @@ body:has(.rf-client-shell) {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* FORGED Client 2.0 — Cinematic Home, phase 1. Scope: home only, never battle routes. */
+.rf-client-home-v2 { isolation: isolate; color: #eee4ce; }
+.rf-client-home-v2 .rf-home-v2-art { opacity: .68; object-position: 64% center; }
+.rf-client-home-v2 .rf-home-v2-shade { background: linear-gradient(90deg, #05080df5 0%, #05080d9c 41%, #05080d30 66%, #05080de8 100%), linear-gradient(0deg,#05080d 0%,transparent 60%); }
+.rf-client-home-v2 .rf-home-v2-frame { gap: 20px; }
+.rf-client-home-v2 .rf-home-v2-hero { min-height: 490px; background: linear-gradient(0deg,#06090dd9,transparent 75%); border-color: #d7b66b44; box-shadow: inset 0 0 70px #05080d44, 0 16px 40px #0005; }
+.rf-client-home-v2 .rf-home-v2-hero::after { content: ''; position: absolute; pointer-events: none; inset: 7px; border: 1px solid #d7b66b22; }
+.rf-client-home-v2 .rf-home-v2-hero > div:first-child { color: #bfb8a7; font-size: 11px; padding-block: 13px; }
+.rf-client-home-v2 .rf-home-v2-hero-copy { position: relative; z-index: 1; }
+.rf-client-home-v2 .rf-home-v2-hero-copy > p:first-child { font-size: 11px; color: #d7b66b; }
+.rf-client-home-v2 .rf-home-v2-hero-copy h1 { font-size: clamp(2.5rem,4.6vw,5.1rem); text-shadow: 0 4px 28px #000b; }
+.rf-client-home-v2 .rf-home-v2-hero-copy h1 + p { font-size: 16px; line-height: 1.65; color: #d3d8df; max-width: 38ch; }
+.rf-client-home-v2 .rf-home-v2-hero-copy a { font-size: 12px; min-height: 48px; }
+.rf-client-home-v2 .rf-home-v2-play { color: #15110b; border-color: #f0d7a1; background: linear-gradient(135deg,#f5dfa5,#b98942); box-shadow: 0 5px 24px #d7b66b30; font-size: 15px !important; }
+.rf-client-home-v2 .rf-home-v2-play:hover { background: linear-gradient(135deg,#fff0c5,#d2a55c); color: #15110b; }
+.rf-client-home-v2 .rf-home-v2-command { overflow: visible; }
+.rf-client-home-v2 .rf-home-v2-command > section { border-color: #d7b66b33; background: linear-gradient(155deg,#131e2bf5,#080d14f5); padding: 18px; box-shadow: 0 10px 24px #0003; }
+.rf-client-home-v2 .rf-home-v2-command > section > div:first-child > span, .rf-client-home-v2 .rf-home-v2-command > section > div:first-child > a { font-size: 11px; color: #c2bcae; }
+.rf-client-home-v2 .rf-home-v2-command > section p { color: #b2bdca; font-size: 13px; }
+.rf-client-home-v2 .rf-home-v2-destinations { border-color: #d7b66b33; }
+.rf-client-home-v2 .rf-home-v2-destination { min-height: 96px; padding: 14px; border-color: #d7b66b33; background: linear-gradient(145deg,#182330,#090d14); }
+.rf-client-home-v2 .rf-home-v2-destination:hover { border-color: #d7b66b99; background: linear-gradient(145deg,#293748,#111722); }
+.rf-client-home-v2 .rf-home-v2-destination i { font-size: 25px; color: #d7b66b; }
+.rf-client-home-v2 .rf-home-v2-destination b { font-size: 12px; letter-spacing: .06em; }
+.rf-client-home-v2 .rf-home-v2-destination small { font-size: 11px; color: #b1bdc9; white-space: normal; }
+.rf-client-home-v2 a:focus-visible { outline: 2px solid #f5dfa5; outline-offset: 3px; }
+body:has(.rf-client-home-v2) .rf-client-topbar { backdrop-filter: none; background: linear-gradient(180deg,#131c27,#090e15); }
+body:has(.rf-client-home-v2) .rf-client-rail { overflow-y: auto; }
+body:has(.rf-client-home-v2) .rf-client-rail-link span { font-size: 10px; letter-spacing: .02em; }
+body:has(.rf-client-home-v2) .rf-client-resource, body:has(.rf-client-home-v2) .rf-client-profile-chip b { font-size: 11px; }
+@media (max-width: 900px) { .rf-client-home-v2 .rf-home-v2-hero { min-height: 420px; } body:has(.rf-client-home-v2) .rf-client-rail { overflow-y: hidden; } body:has(.rf-client-home-v2) .rf-client-rail-link span { font-size: 9px; } }
+@media (max-width: 520px) { .rf-client-home-v2 .rf-home-v2-hero { min-height: 360px; padding: 24px 17px; } .rf-client-home-v2 .rf-home-v2-art { object-position: 59% center; } .rf-client-home-v2 .rf-home-v2-hero-copy a { width: 100%; justify-content: center; } .rf-client-home-v2 .rf-home-v2-destination { min-height: 68px; } }
+@media (prefers-reduced-motion: reduce) { .rf-client-home-v2 *, .rf-client-home-v2 *::before, .rf-client-home-v2 *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
