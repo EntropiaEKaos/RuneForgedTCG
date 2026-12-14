@@ -420,3 +420,13 @@ body:has(.rf-client-home-v2) .rf-client-resource, body:has(.rf-client-home-v2) .
 .rf-app-page section[role="dialog"][aria-labelledby="pack-reveal-heading"] article[style*="animation-delay"] > p:nth-child(2) { white-space:normal;overflow-wrap:anywhere;line-height:1.35; }
 @media(max-width:520px){.rf-app-page [aria-labelledby="packs-heading"] article{padding:14px}.rf-app-page section[role="dialog"][aria-labelledby="pack-reveal-heading"] article[style*="animation-delay"]{min-height:145px;padding:8px}}
 @media(prefers-reduced-motion:reduce){.rf-app-page:has([aria-labelledby="packs-heading"]) button,.rf-app-page:has([aria-labelledby="packs-heading"]) a{transition:none!important}}
+
+.rf-market-v2 > .rf-panel,.rf-market-v2 section > .rf-panel,.rf-market-v2 article.rf-panel{background:linear-gradient(145deg,#172433,#090f18);border:1px solid #d7b66b40;min-width:0;}
+.rf-market-v2 h1,.rf-market-v2 h2{font-family:var(--font-display),serif;color:#f3e1b8;overflow-wrap:anywhere;}
+.rf-market-v2 article[data-rarity]{--market-edge:#a8b6c7;border-left:3px solid var(--market-edge);}
+.rf-market-v2 article[data-rarity="Rare"]{--market-edge:#82b6fb;}
+.rf-market-v2 article[data-rarity="Epic"]{--market-edge:#c4a1ff;}
+.rf-market-v2 article[data-rarity="Legend"]{--market-edge:#eac779;}
+.rf-market-v2 article[data-rarity] h2{font-size:18px;}
+.rf-market-v2 article[data-rarity] > div:first-child{flex-wrap:wrap;}
+.rf-market-v2 button:focus-visible,.rf-market-v2 a:focus-visible,.rf-market-v2 input:focus-visible,.rf-market-v2 select:focus-visible{outline:2px solid #f6dfa6;outline-offset:3px;}
