@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import social from "./social-experience.module.css";
 import SiteNav from "@/components/SiteNav";
 import { useDeferredEffect } from "@/hooks/useDeferredEffect";
 import { ensurePlayerSession } from "@/lib/client-player-session";
@@ -34,6 +35,8 @@ export default function FriendsClient() {
   const [data, setData] = useState<FriendsData | null>(null);
   const [addName, setAddName] = useState("");
   const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [onlineOnly, setOnlineOnly] = useState(false);
 
   useDeferredEffect(() => {
     const saved = localStorage.getItem("runeforge_playername");
@@ -87,8 +90,11 @@ export default function FriendsClient() {
     await load(playerName);
   };
 
+  const visibleFriends = (data?.friends ?? []).filter((friend) => (!onlineOnly || friend.online) && friend.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR"))).sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, "pt-BR"));
+  const onlineCount = data?.friends.filter((friend) => friend.online).length ?? 0;
+
   return (
-    <main className="rf-app-page">
+    <main className={`rf-app-page ${social.social}`}>
       <SiteNav />
       <div className="rf-app-shell max-w-6xl">
         <header className="rf-app-heading">
@@ -97,7 +103,7 @@ export default function FriendsClient() {
             <h1>Círculo de aliados</h1>
             <p>Encontre outros forjadores, acompanhe quem está online e lance desafios PvP diretamente da sua lista.</p>
           </div>
-          <Link href="/pvp" className="rf-button rf-button-primary">⚔ ABRIR DUELO PVP</Link>
+          <div className={social.socialLinks}><Link href="/profile" className="rf-button rf-button-secondary">MEU PERFIL</Link><Link href="/community" className="rf-button rf-button-secondary">COMUNIDADE</Link><Link href="/pvp" className="rf-button rf-button-primary">⚔ ABRIR DUELO PVP</Link></div>
         </header>
 
         <section className="mb-6 grid gap-4 rounded-2xl border border-white/10 bg-black/20 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(240px,320px)] sm:items-end sm:p-5">
@@ -165,6 +171,13 @@ export default function FriendsClient() {
           </div>
         </section>
 
+        {data && <section className={social.overview} aria-label="Resumo da rede de aliados">
+          <article><strong>{data.friends.length}</strong><span>Aliados</span></article>
+          <article data-presence="true"><strong>{onlineCount}</strong><span>Ativos recentemente</span></article>
+          <article><strong>{data.pending.length}</strong><span>Convites recebidos</span></article>
+          <article><strong>{data.sent.length}</strong><span>Convites enviados</span></article>
+        </section>}
+
         {!data ? (
           <section className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-14 text-center" aria-busy="true" aria-live="polite">
             <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-amber-300" aria-hidden="true" />
@@ -173,7 +186,7 @@ export default function FriendsClient() {
           </section>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
-            <section aria-labelledby="friends-heading">
+            <section className={social.panel} aria-labelledby="friends-heading">
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
                   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">Esquadrão</p>
@@ -181,11 +194,19 @@ export default function FriendsClient() {
                 </div>
                 <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-bold text-slate-300">{data.friends.length}</span>
               </div>
+              <div className={social.toolbar}>
+                <input className="input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar aliado..." aria-label="Buscar aliado" />
+                <button type="button" aria-pressed={onlineOnly} onClick={() => setOnlineOnly((value) => !value)}>Ativos recentemente</button>
+                <button type="button" onClick={() => void load(playerName)}>Atualizar</button>
+              </div>
+              <p className="mb-3 text-xs text-slate-400">Presença estimada pela atividade recente registrada no servidor.</p>
               <div className="space-y-2">
                 {data.friends.length === 0 ? (
                   <EmptyState icon="◇" title="Seu círculo ainda está vazio" copy="Adicione um jogador acima para começar a montar sua rede no Nexus." />
-                ) : data.friends.map((f) => (
-                  <article key={f.id} className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3 transition hover:border-amber-300/20 hover:bg-white/[0.055]">
+                ) : visibleFriends.length === 0 ? (
+                  <EmptyState icon="◇" title="Nenhum aliado encontrado" copy="Ajuste a busca ou desative o filtro de atividade recente." />
+                ) : visibleFriends.map((f) => (
+                  <article key={f.id} data-online={f.online} className={`${social.friendRow} group flex items-center justify-between gap-3 rounded-xl border p-3 transition`}>
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/30 text-2xl" aria-hidden="true">
                         {f.avatar || "🎮"}
@@ -194,7 +215,7 @@ export default function FriendsClient() {
                       <div className="min-w-0">
                         <p className="truncate font-bold text-slate-100">{f.name}</p>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          Nível {f.level} · {f.mmr} MMR · <span className={f.online ? "text-emerald-300" : "text-slate-500"}>{f.online ? "Online" : "Offline"}</span>
+                          Nível {f.level} · {f.mmr} MMR · <span className={f.online ? "text-emerald-300" : "text-slate-500"}>{f.online ? "Ativo recentemente" : "Sem atividade recente"}</span>
                         </p>
                       </div>
                     </div>
@@ -210,7 +231,7 @@ export default function FriendsClient() {
               </div>
             </section>
 
-            <section aria-labelledby="pending-heading">
+            <section className={social.panel} aria-labelledby="pending-heading">
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
                   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">Convites</p>
