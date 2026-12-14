@@ -347,3 +347,29 @@ body:has(.rf-client-home-v2) .rf-client-resource, body:has(.rf-client-home-v2) .
 @media (max-width: 900px) { .rf-client-home-v2 .rf-home-v2-hero { min-height: 420px; } body:has(.rf-client-home-v2) .rf-client-rail { overflow-y: hidden; } body:has(.rf-client-home-v2) .rf-client-rail-link span { font-size: 9px; } }
 @media (max-width: 520px) { .rf-client-home-v2 .rf-home-v2-hero { min-height: 360px; padding: 24px 17px; } .rf-client-home-v2 .rf-home-v2-art { object-position: 59% center; } .rf-client-home-v2 .rf-home-v2-hero-copy a { width: 100%; justify-content: center; } .rf-client-home-v2 .rf-home-v2-destination { min-height: 68px; } }
 @media (prefers-reduced-motion: reduce) { .rf-client-home-v2 *, .rf-client-home-v2 *::before, .rf-client-home-v2 *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+
+
+/* Client 2.0.2: scoped cinematic navigation. Keep /play and unknown routes on the certified shell. */
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-topbar { background: linear-gradient(180deg,#15202b,#090e15); backdrop-filter: none; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-brand-copy strong { color: #f5e2b4; font-size: 19px; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-brand-copy small { color: #b1aa9b; font-size: 9px; letter-spacing: .16em; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-surface-title small { display: none; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-surface-title strong { font-size: 15px; margin: 0; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-rail { background: linear-gradient(165deg,#182330,#080d14 52%,#070a10); overflow-y: auto; scrollbar-width: thin; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-primary { padding-top: 14px; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link { color: #b6c2cf; min-height: 52px; gap: 5px; flex-shrink: 0; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link span { font-size: 10px; letter-spacing: .02em; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-glyph { display: block; flex-shrink: 0; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link:hover, .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link[data-active="true"] { color: #f7e1aa; border-color: #d7b66b44; background: linear-gradient(110deg,#d7b66b20,#182330); }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link[data-accent="true"] { color: #f8e5b4; border-color: #d7b66b70; background: linear-gradient(135deg,#75532b80,#1a1c20); }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-resource, .rf-client-shell[data-cinematic-nav="true"] .rf-client-profile-chip b { font-size: 11px; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-resource[aria-current="page"] { border-color: #d7b66b; color: #f5e2b4; }
+.rf-client-shell[data-cinematic-nav="true"] .rf-client-profile-chip small { font-size: 9px; }
+.rf-client-shell[data-cinematic-nav="true"] a:focus-visible { outline: 2px solid #f5dfa5; outline-offset: -2px; }
+@media (max-width: 900px) {
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail { overflow-y: hidden; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-primary { padding-top: 0; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link { min-width: 68px; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link span { font-size: 9px; max-width: 64px; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-glyph { width: 20px; height: 20px; }
+}
