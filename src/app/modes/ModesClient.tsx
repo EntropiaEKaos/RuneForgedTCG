@@ -29,6 +29,14 @@ type ModeProgressPayload = {
   completed?: unknown[];
 };
 
+const PLAY_DESTINATIONS = [
+  { id: "duel", href: "/play", tag: "1V1 · TREINAMENTO", title: "Duelo", description: "Aprimore seu deck e domine as decisões táticas.", paths: ["M28 26 72 70 M26 26 40 29 29 40Z", "M72 26 28 70 M74 26 60 29 71 40Z", "M58 63 65 56 M42 63 35 56"] },
+  { id: "pvp", href: "/pvp", tag: "1V1 · MULTIJOGADOR", title: "PvP casual", description: "Crie uma sala ou desafie outros forjadores.", paths: ["M26 72V43l24-15 24 15v29Z", "M38 72V53h24v19", "M50 28V18"] },
+  { id: "ranked", href: "/ranked", tag: "COMPETITIVO", title: "Ranked", description: "Acompanhe sua classificação e acesse a fila competitiva.", paths: ["M50 21 73 31v24c0 10-12 20-23 26-11-6-23-16-23-26V31Z", "M39 52 50 39 61 52 M50 39v25"] },
+  { id: "commander", href: "/commander", tag: "4 JOGADORES · ALPHA", title: "Commander", description: "Explore a arena de quatro jogadores e o lobby Commander.", paths: ["M50 22 63 35 50 48 37 35Z M50 52 63 65 50 78 37 65Z", "M22 50 35 37 48 50 35 63Z M52 50 65 37 78 50 65 63Z"] },
+  { id: "draft", href: "/draft", tag: "CONSTRUÇÃO DE DECK", title: "Draft", description: "Escolha cartas e construa sua estratégia a cada seleção.", paths: ["M38 23h33v49H38Z M31 30h-5v48h33v-6", "M54 34 63 47 54 60 45 47Z"] },
+] as const;
+
 function playHref(mode: string, id: string): string {
   const params = new URLSearchParams({ mode, modeId: id });
   return `/play?${params.toString()}`;
@@ -124,6 +132,27 @@ export default function ModesClient({ puzzles: PUZZLES, bosses: BOSSES, brawls: 
             <Link href="/play" className="rf-button rf-button-primary">PARTIDA LIVRE</Link>
           </div>
         </header>
+
+        <section aria-label="Central de partidas" className="rf-play-center mb-8">
+          <div className="rf-play-center-heading">
+            <div><p className="rf-play-kicker">A CONVERGÊNCIA AGUARDA</p><h2>Escolha sua batalha</h2><p>Do primeiro duelo à estratégia competitiva, encontre seu próximo desafio.</p></div>
+            <Link href="/forge" className="rf-play-secondary">Preparar deck <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="rf-play-center-grid">
+            {PLAY_DESTINATIONS.map((item) => (
+              <Link key={item.href} href={item.href} className="rf-play-destination" data-mode={item.id}>
+                <svg className="rf-play-insignia" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M50 3 97 50 50 97 3 50Z M50 12 88 50 50 88 12 50Z" stroke="currentColor" strokeOpacity=".28" />
+                  <circle cx="50" cy="50" r="30" stroke="currentColor" strokeOpacity=".4" />
+                  {item.paths.map((d, i) => <path key={i} d={d} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />)}
+                </svg>
+                <span className="rf-play-kicker">{item.tag}</span>
+                <h3>{item.title}</h3><p>{item.description}</p>
+                <span className="rf-play-destination-cta">Abrir modo <span aria-hidden="true">→</span></span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <section className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo dos modos">
           <SummaryCard icon="🧭" label="Expedição" value={ENCOUNTERS.length} detail={`${categoryCompletion.expedition} conquistado(s)`} />
