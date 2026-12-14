@@ -1,0 +1,31 @@
+/* FORGED Client 2.0.4 — gallery presentation, collection only. */
+.galleryPage .galleryToolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin:0 0 16px; padding:14px 16px; border:1px solid #d7b66b40; background:linear-gradient(120deg,#182333,#0a1019); }
+.galleryToolbar h2 { font-family:var(--font-display); font-size:clamp(18px,2vw,26px); color:#f0e0bf; font-weight:800; }
+.galleryToolbar p { color:#b7c4d3; font-size:13px; margin-top:4px; }
+.density { display:flex; flex-wrap:wrap; gap:6px; }
+.density button { padding:9px 14px; color:#b9c5d3; font-size:12px; font-weight:700; border:1px solid #d7b66b36; background:#0b111b; }
+.density button[aria-pressed="true"] { color:#f7e3b2; border-color:#d7b66b99; background:#30281c; }
+.galleryLayout { display:grid; gap:20px; align-items:start; }
+.galleryGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,116px),1fr)); gap:12px; }
+.galleryGrid[data-density="showcase"] { grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr)); }
+.galleryPage .galleryTile { --rarity-accent:#9ca9ba; min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:9px; padding:10px; border:1px solid color-mix(in srgb,var(--rarity-accent) 42%,transparent); background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity-accent) 12%,transparent),transparent 75%),linear-gradient(145deg,#17202b,#090d14); position:relative; }
+.galleryTile[data-rarity="Rare"] { --rarity-accent:#82b6fb; }
+.galleryTile[data-rarity="Epic"] { --rarity-accent:#c4a1ff; }
+.galleryTile[data-rarity="Legend"] { --rarity-accent:#eac779; }
+.galleryTile[data-selected="true"] { border-color:var(--rarity-accent); box-shadow:0 0 0 1px var(--rarity-accent),0 8px 20px #0007; }
+.galleryArt { position:relative; display:flex; justify-content:center; min-width:0; padding:6px 0; }
+.galleryArt :global(.card-shell) { max-width:100%; }
+.galleryTile[data-owned="false"] .galleryArt { filter:saturate(.72); }
+.galleryPage .gallerySelect { display:flex; flex-direction:column; align-items:stretch; gap:6px; text-align:left; padding:7px 2px; min-width:0; border:0; color:#e9e1ce; background:transparent; }
+.gallerySelect strong { font-size:12px; line-height:1.4; overflow-wrap:anywhere; }
+.galleryMeta { display:flex; align-items:center; justify-content:space-between; gap:4px; color:var(--rarity-accent); font-size:10px; font-weight:700; }
+.galleryStatus { color:#bac7d5; font-size:10px; }
+.galleryTile[data-owned="false"] .galleryStatus { color:#d4b98a; }
+.galleryPage .gallerySelect:hover strong { color:var(--rarity-accent); }
+.galleryPage button:focus-visible,.galleryPage a:focus-visible { outline:2px solid #f4dda5; outline-offset:3px; }
+.galleryPage .detailPanel { border-color:#d7b66b55; background:linear-gradient(155deg,#182433,#090e16); padding:16px; }
+.galleryPage .detailPanel h3 { font-family:var(--font-display); color:#f5e1b4; }
+.galleryPage .detailPanel :global(.card-shell) { max-width:100%; }
+@media(min-width:1100px){.galleryLayout{grid-template-columns:minmax(0,1fr) 320px}.galleryPage .detailPanel{position:sticky;top:calc(var(--forged-client-topbar) + 18px)}}
+@media(max-width:520px){.galleryGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.galleryGrid[data-density="showcase"]{grid-template-columns:repeat(2,minmax(0,1fr))}.galleryPage .galleryTile{padding:7px}.galleryToolbar{align-items:stretch}}
+@media(prefers-reduced-motion:reduce){.galleryPage *{transition-duration:.001ms!important;animation-duration:.001ms!important}}
