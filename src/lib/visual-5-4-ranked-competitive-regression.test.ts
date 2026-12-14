@@ -62,11 +62,14 @@ function gitBlobSha(path: string): string {
   return createHash("sha1").update(header).update(bytes).digest("hex");
 }
 
+// Client 2.0.6 recertification: rank crest and server-derived progress presentation only.
 assert.equal(
   gitBlobSha(rankedClientPath),
-  "e42eaac7375cf54ee12f581d0916a9d30e6497ad",
-  "Visual 5.4 is certified as CSS-only: RankedClient.tsx must remain byte-for-byte unchanged",
+  "568bdfdbdd73e170ad118fe91e0f7b7b38147137",
+  "Client 2.0.6 presentation baseline requires recertification for further changes",
 );
+
+assert.ok(rankedClient.includes('aria-label="Progresso para a próxima liga"'), "Competitive Center retains the tier progress projection");
 
 for (const authorityContract of [
   'fetch("/api/ranked", { cache: "no-store" })',
@@ -131,4 +134,4 @@ assert.ok(
   "Visual 5.4 regression contract must be registered as a source-contract test",
 );
 
-console.log("RUNE FORGE VISUAL 5.4 RANKED COMPETITIVE: CSS-only authority-preserving + direct read-only browser evidence contracts PASS");
+console.log("RUNE FORGE VISUAL 5.4 RANKED COMPETITIVE: Client 2.0.6 authority-preserving + direct read-only browser evidence contracts PASS");
