@@ -211,8 +211,10 @@ async function clickSel(cdp, selector) {
 }
 
 async function hover(cdp, selector) {
-  const point = await evalJs(cdp, `(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'nearest',inline:'center'});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()`);
-  if (!point) return false;
+  // Reset pointer so consecutive probes of the same card trigger a real mouse-enter.
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+  await sleep(150);
+  const point = await waitUntil(() => evalJs(cdp, `(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'nearest',inline:'center'});const r=e.getBoundingClientRect();for(const fx of [.5,.35,.65])for(const fy of [.5,.3,.7]){const x=r.left+r.width*fx,y=r.top+r.height*fy;if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;const hit=document.elementFromPoint(x,y);if(hit&&e.contains(hit))return{x,y};}return null;})()`), `visible unobstructed hover target ${selector}`, 5000);
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
   return true;
 }
@@ -291,7 +293,14 @@ async function runtimeEvidence(cdp) {
     if (!(await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`))) continue;
     // Tooltip intentionally opens after a 2s mouse-hover dwell. Wait for the real
     // panel instead of sampling after 220ms, which falsely fails the E2E cert.
-    await waitSel(cdp, '[data-tooltip-panel="true"]', 4000);
+    // Allow the configured 2s dwell plus CI scheduling latency; require the actual panel.
+    try {
+      await waitSel(cdp, '[data-tooltip-panel="true"]', 3500);
+    } catch {
+      // Retry an actual pointer entry once, not a synthetic tooltip injection.
+      await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`);
+      await waitSel(cdp, '[data-tooltip-panel="true"]', 7000);
+    }
     const panel = await evalJs(cdp, `(()=>{const n=document.querySelector('[data-card-intelligence-panel="true"]'),h=document.querySelector('[data-tooltip-panel="true"]');if(!n||!h)return null;const r=h.getBoundingClientRect();return{text:n.textContent||'',left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,viewportWidth:innerWidth,viewportHeight:innerHeight};})()`);
     if (!panel || !runtimeBuffPattern.test(panel.text)) {
       await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });

@@ -1,0 +1,24 @@
+/* Client 2.0.5: route-local workbench. No game or card renderer styles changed. */
+.page .workbench { display:grid; align-items:start; gap:18px; }
+.page .catalog { min-width:0; }
+.page .pool { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:flex-start; gap:14px; }
+.page .deckPanel { min-width:0; border:1px solid #d7b66b55; background:linear-gradient(150deg,#172332,#090f18); padding:16px; }
+.page .deckPanel h3 { font-family:var(--font-display); color:#f6e2b4; font-size:20px; }
+.analytics { margin:14px 0; border:1px solid #d7b66b40; background:#090e16; padding:12px; }
+.analytics h4 { font-family:var(--font-display); font-size:16px; color:#e9d5ad; font-weight:800; }
+.metrics { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.metrics span { flex:1 1 78px; border:1px solid #ffffff12; background:#131e2a; padding:7px; font-size:11px; color:#b5c3d1; }
+.metrics strong { display:block; color:#f3e2bd; font-size:18px; line-height:1.2; font-variant-numeric:tabular-nums; }
+.curve { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px; list-style:none; padding:0; margin:12px 0 0; }
+.curve li { display:grid; grid-template-rows:16px 64px 18px; align-items:end; text-align:center; min-width:0; color:#b9c5d4; font-size:10px; }
+.curve li strong { font-size:11px; color:#ecd9af; font-variant-numeric:tabular-nums; }
+.barTrack { position:relative; height:64px; background:#172331; border-bottom:1px solid #d7b66b60; }
+.barTrack i { position:absolute; bottom:0; left:2px; right:2px; background:linear-gradient(0deg,#956735,#e7c77c); }
+.deckPanel .deckList { max-height:340px; overflow:auto; border:1px solid #ffffff12; padding:5px; background:#090f17; }
+.deckList li { border-bottom:1px solid #ffffff0b; }
+.deckList li:last-child { border:0; }
+.deckList button { font-size:12px; min-height:34px; }
+.page button:focus-visible,.page a:focus-visible { outline:2px solid #f4dda5; outline-offset:2px; }
+@media(min-width:1100px){.page .workbench{grid-template-columns:minmax(0,1fr) minmax(310px,365px)} .page .deckPanel{position:sticky;top:calc(var(--forged-client-topbar) + 12px);max-height:calc(100dvh - var(--forged-client-topbar) - 26px);overflow-y:auto;scrollbar-width:thin}}
+@media(max-width:640px){.page .pool{justify-content:center;gap:8px}.page .deckPanel{padding:12px}.page .workbench{gap:12px}}
+@media(prefers-reduced-motion:reduce){.page .workbench *{transition-duration:.001ms!important;animation-duration:.001ms!important}}

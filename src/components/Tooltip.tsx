@@ -147,23 +147,33 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
     return { left, top, width, maxHeight: window.innerHeight - VIEWPORT_GUTTER * 2 };
   };
 
+  const beginHover = (x: number, y: number) => {
+    clearCloseTimer();
+    if (touchPinned || pos || hoverTimer.current) return;
+    hoverPoint.current = { x, y };
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = null;
+      if (hoverPoint.current) setPos(hoverPoint.current);
+    }, HOVER_OPEN_MS);
+  };
+
   return (
     <div
       ref={rootRef}
       className="contents"
       onMouseMove={(event) => {
-        if (!touchPinned && hoverTimer.current) hoverPoint.current = { x: event.clientX, y: event.clientY };
-        else if (!touchPinned && pos) setPos({ x: event.clientX, y: event.clientY });
+        // A motion surface can move beneath a stationary pointer and remount
+        // during a match. Re-arm from actual mouse movement if enter was lost.
+        if (touchPinned) return;
+        if (hoverTimer.current) hoverPoint.current = { x: event.clientX, y: event.clientY };
+        else if (pos) {
+          clearCloseTimer();
+          setPos({ x: event.clientX, y: event.clientY });
+        } else {
+          beginHover(event.clientX, event.clientY);
+        }
       }}
-      onMouseEnter={(event) => {
-        clearCloseTimer();
-        if (touchPinned || pos || hoverTimer.current) return;
-        hoverPoint.current = { x: event.clientX, y: event.clientY };
-        hoverTimer.current = setTimeout(() => {
-          hoverTimer.current = null;
-          if (hoverPoint.current) setPos(hoverPoint.current);
-        }, HOVER_OPEN_MS);
-      }}
+      onMouseEnter={(event) => beginHover(event.clientX, event.clientY)}
       onMouseLeave={() => { clearHoverTimer(); scheduleClose(); }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}

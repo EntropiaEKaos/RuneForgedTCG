@@ -399,3 +399,88 @@ body:has(.rf-client-home-v2) .rf-client-resource, body:has(.rf-client-home-v2) .
 @media(max-width: 850px) { .rf-play-center-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 480px) { .rf-play-center-grid { grid-template-columns: minmax(0,1fr); } .rf-play-destination { min-height: 220px; } }
 @media(prefers-reduced-motion: reduce) { .rf-play-destination { transition: none; } .rf-play-destination:hover { transform: none; } }
+
+/* Client 2.0.8 — Merchant chamber. Presentation only; no product logic. */
+.rf-app-page:has([aria-labelledby="packs-heading"]) .rf-app-shell { max-width:1440px; }
+.rf-app-page:has([aria-labelledby="packs-heading"]) [aria-label="Carteira e identidade"] > div { background:linear-gradient(145deg,#1a2737,#090f17); border-color:#d7b66b40; }
+.rf-app-page:has([aria-labelledby="packs-heading"]) [aria-label="Carteira e identidade"] > div > p:first-child { color:#c0cbd6; font-size:11px; }
+.rf-app-page:has([aria-labelledby="packs-heading"]) [aria-labelledby="premium-heading"],.rf-app-page:has([aria-labelledby="packs-heading"]) [aria-labelledby="daily-reward-heading"] { background:linear-gradient(145deg,#172433,#090f17); border-color:#d7b66b45; }
+.rf-app-page [aria-labelledby="packs-heading"] article { display:flex; flex-direction:column; isolation:isolate; border-color:#d7b66b55; padding:20px; background:linear-gradient(145deg,#26364a,#0b111b 65%); }
+.rf-app-page [aria-labelledby="packs-heading"] article > div:nth-child(2) { min-height:155px; align-items:flex-start; }
+.rf-app-page [aria-labelledby="packs-heading"] article > div:nth-child(2) > div { min-width:0; }
+.rf-app-page [aria-labelledby="packs-heading"] article > div:nth-child(2) > div > div:first-child { display:grid; width:76px;height:100px;place-items:center;position:relative;margin:0 0 14px;border:1px solid #d7b66b9c;border-radius:4px;background:radial-gradient(circle,#d7b66b24,transparent 70%),linear-gradient(135deg,#3d4c61,#0b121d);box-shadow:inset 0 0 0 4px #0b111b,0 7px 18px #0007; }
+.rf-app-page [aria-labelledby="packs-heading"] article > div:nth-child(2) > div > div:first-child::after { content:"";position:absolute;inset:7px;pointer-events:none;border:1px solid #d7b66b55;clip-path:polygon(0 0,100% 0,100% 20%,20% 100%,0 100%); }
+.rf-app-page [aria-labelledby="packs-heading"] article h3 {font-family:var(--font-display),serif;font-size:20px;line-height:1.25;color:#f3e1b8;}
+.rf-app-page [aria-labelledby="packs-heading"] article > div:last-child { margin-top:auto;padding-top:20px; }
+.rf-app-page [aria-labelledby="packs-heading"] article > div:nth-child(4) { padding:10px;background:#060b13a0;border:1px solid #ffffff15; }
+.rf-app-page [aria-labelledby="packs-heading"] article > div:nth-child(4) > div { font-size:12px;line-height:1.5; }
+.rf-app-page:has([aria-labelledby="packs-heading"]) a:focus-visible,.rf-app-page:has([aria-labelledby="packs-heading"]) button:focus-visible {outline:2px solid #f6dfa6;outline-offset:3px;}
+.rf-app-page section[role="dialog"][aria-labelledby="pack-reveal-heading"] { max-width:min(1050px,100%); }
+.rf-app-page section[role="dialog"][aria-labelledby="pack-reveal-heading"] article[style*="animation-delay"] { min-height:180px; }
+.rf-app-page section[role="dialog"][aria-labelledby="pack-reveal-heading"] article[style*="animation-delay"] > p:nth-child(2) { white-space:normal;overflow-wrap:anywhere;line-height:1.35; }
+@media(max-width:520px){.rf-app-page [aria-labelledby="packs-heading"] article{padding:14px}.rf-app-page section[role="dialog"][aria-labelledby="pack-reveal-heading"] article[style*="animation-delay"]{min-height:145px;padding:8px}}
+@media(prefers-reduced-motion:reduce){.rf-app-page:has([aria-labelledby="packs-heading"]) button,.rf-app-page:has([aria-labelledby="packs-heading"]) a{transition:none!important}}
+
+.rf-market-v2 > .rf-panel,.rf-market-v2 section > .rf-panel,.rf-market-v2 article.rf-panel{background:linear-gradient(145deg,#172433,#090f18);border:1px solid #d7b66b40;min-width:0;}
+.rf-market-v2 h1,.rf-market-v2 h2{font-family:var(--font-display),serif;color:#f3e1b8;overflow-wrap:anywhere;}
+.rf-market-v2 article[data-rarity]{--market-edge:#a8b6c7;border-left:3px solid var(--market-edge);}
+.rf-market-v2 article[data-rarity="Rare"]{--market-edge:#82b6fb;}
+.rf-market-v2 article[data-rarity="Epic"]{--market-edge:#c4a1ff;}
+.rf-market-v2 article[data-rarity="Legend"]{--market-edge:#eac779;}
+.rf-market-v2 article[data-rarity] h2{font-size:18px;}
+.rf-market-v2 article[data-rarity] > div:first-child{flex-wrap:wrap;}
+.rf-market-v2 button:focus-visible,.rf-market-v2 a:focus-visible,.rf-market-v2 input:focus-visible,.rf-market-v2 select:focus-visible{outline:2px solid #f6dfa6;outline-offset:3px;}
+
+
+/* Client 2.0.9 — cinematic desktop navigation. Only the explicit metagame allowlist opts in. */
+@media (min-width: 1200px) {
+  body:has(.rf-client-shell[data-cinematic-nav="true"]) {
+    --forged-client-rail: 0px;
+    --forged-client-topbar: 120px;
+    padding-left: 0;
+    padding-top: var(--forged-client-topbar);
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-topbar {
+    left: 0; height: 62px; padding-inline: 24px;
+    grid-template-columns: minmax(230px,1fr) auto minmax(230px,1fr);
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail {
+    top: 62px; bottom: auto; left: 0; right: 0; width: auto; height: 58px;
+    display: flex; flex-direction: row; align-items: stretch; justify-content: space-between;
+    gap: 12px; padding: 4px 20px; border-right: 0; border-bottom: 1px solid #d7b66b44;
+    background: linear-gradient(180deg,#111b27,#080d15); overflow-x: auto; overflow-y: hidden;
+    box-shadow: 0 10px 24px #0005;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-primary,
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-utility {
+    display: flex; flex: 0 0 auto; gap: 4px; padding: 0; border: 0; align-items: stretch;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-utility {
+    margin-left: auto; padding-left: 10px; border-left: 1px solid #d7b66b26;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link {
+    display: flex; align-items: center; justify-content: center; min-height: 48px; gap: 6px; padding: 0 9px;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link span {
+    max-width: none; font-size: 10px; font-weight: 700; letter-spacing: .025em;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-glyph { width: 18px; height: 18px; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link::before {
+    left: 9px; right: 9px; top: auto; bottom: 0; width: auto; height: 2px;
+  }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail-link[data-accent="true"] { margin: 0; }
+}
+@media (max-width: 900px) {
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-resource { display: inline-flex; min-width: 36px; padding-inline: 7px; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-resource b { display: none; }
+  .rf-client-shell[data-cinematic-nav="true"] .rf-client-rail { overflow-x: auto; }
+}
+/* Keep focus targets visible below fixed chrome and refine the readable metal palette. */
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page { scroll-margin-top: var(--forged-client-topbar); }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page :is(h1,h2,h3,section[aria-label],section[aria-labelledby],aside[aria-label]) { scroll-margin-top: calc(var(--forged-client-topbar) + 12px); }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page :is(a,button,input,select,textarea):focus-visible { outline: 2px solid #f5dfa5; outline-offset: 2px; }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page .rf-app-heading p { color: #b8c4d0; }
+body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page .rf-app-heading h1 { color: #f0e2c2; }
+@media (prefers-reduced-motion: reduce) {
+  body:has(.rf-client-shell[data-cinematic-nav="true"]) .rf-app-page .rf-button { transition: none !important; }
+}

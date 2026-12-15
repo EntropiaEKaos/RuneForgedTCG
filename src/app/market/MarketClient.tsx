@@ -253,7 +253,7 @@ export default function MarketClient() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+    <main className="rf-market-v2 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       <section className="rf-panel overflow-hidden">
         <div className="p-6 sm:p-8">
           <p className="rf-eyebrow"><span /> BOLSA DOS FORJADORES</p>
@@ -272,9 +272,10 @@ export default function MarketClient() {
             {([
               ["market", "Mercado"], ["inventory", "Meu acervo"], ["mine", "Meus anúncios"], ["trades", "Trocas diretas"], ["history", "Histórico"],
             ] as Array<[Tab, string]>).map(([id, label]) => (
-              <button key={id} className={tab === id ? "rf-button rf-button-primary" : "rf-button rf-button-secondary"} onClick={() => setTab(id)}>{label}</button>
+              <button key={id} aria-pressed={tab === id} className={tab === id ? "rf-button rf-button-primary" : "rf-button rf-button-secondary"} onClick={() => setTab(id)}>{label}</button>
             ))}
             <Link href="/collection" className="rf-button rf-button-secondary">Coleção</Link>
+            <Link href="/store" className="rf-button rf-button-secondary">Loja e pacotes</Link>
           </div>
           {message && <div className="mt-4 rounded-lg border border-white/10 p-3 text-sm">{message}</div>}
         </div>
@@ -288,7 +289,7 @@ export default function MarketClient() {
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {activeListings.map((listing) => (
-              <article key={listing.id} className="rf-panel p-5">
+              <article key={listing.id} data-rarity={listing.card.rarity || "Common"} className="rf-panel p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div><small className="opacity-60">{listing.card.rarity || "Carta"}</small><h2 className="text-xl font-bold">{listing.card.emoji || "◆"} {listing.card.name}</h2><small className="opacity-60">{collectibleLabel(listing)}</small></div>
                   <b className="text-xl">¤ {listing.priceGold}</b>
@@ -364,6 +365,7 @@ export default function MarketClient() {
                         type="button"
                         key={asset.id}
                         aria-pressed={selected}
+                        data-trade-offer-asset={asset.id}
                         disabled={limitReached}
                         onClick={() => toggleOfferedAsset(asset.id)}
                         className={`w-full rounded-lg border p-3 text-left transition ${selected ? "border-amber-300/50 bg-amber-300/[.08]" : "border-white/10 bg-white/[.02] hover:border-white/20"} disabled:cursor-not-allowed disabled:opacity-35`}

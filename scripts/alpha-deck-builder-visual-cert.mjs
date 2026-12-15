@@ -175,6 +175,7 @@ async function forgeEvidence(cdp) {
       catalog: Boolean(catalog),
       deck: Boolean(deck),
       insight: q('.forge-insight'),
+      manaCardCount: Number(document.querySelector('[aria-label="Curva de mana do deck"]')?.getAttribute('data-deck-card-count') ?? -1),
       progress: q('[role="progressbar"][aria-label="Preenchimento do deck"]'),
       playableCardCount: playableCards.length,
       deckEntryCount: removeButtons.length,
@@ -261,6 +262,7 @@ async function main() {
       assert.match(initial.bodyText, /Forja de Decks/);
       assert.ok(initial.summary && initial.editor && initial.saved && initial.catalogHeader && initial.catalog && initial.deck && initial.insight && initial.progress, `Forge semantic surface incomplete: ${JSON.stringify(initial)}`);
       assert.ok(initial.playableCardCount >= 3, "Deck Builder certificate requires at least three playable catalog cards");
+      assert.equal(initial.manaCardCount, 0, "Empty deck mana panel must show zero cards");
       assert.equal(initial.deckEntryCount, 0, "Fresh Deck Builder certificate must begin with an empty local composition");
       await capture(cdp, "36-deck-builder-workbench.png");
 
@@ -271,6 +273,7 @@ async function main() {
       await sleep(250);
       const composed = await forgeEvidence(cdp);
       assert.ok(composed.scrollWidth <= composed.innerWidth + 2, "Deck Builder composition view must not overflow horizontally");
+      assert.equal(composed.manaCardCount, 3, "Mana panel must reflect the three locally added cards");
       assert.equal(composed.deckEntryCount, 3, "Deck Builder side panel must show three distinct composition entries");
       assert.match(composed.summaryText, /3\//, "Forge summary must reflect three locally selected cards");
       assert.ok(composed.insight && composed.deck, "Deck Builder diagnosis and side panel must remain mounted after composition changes");

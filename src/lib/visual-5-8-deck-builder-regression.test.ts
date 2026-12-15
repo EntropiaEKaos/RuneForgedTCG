@@ -64,11 +64,15 @@ function gitBlobSha(path: string): string {
   return createHash("sha1").update(header).update(bytes).digest("hex");
 }
 
+// Client 2.0.5 deliberate presentation recertification: local mana projection and workbench layout.
+// Authority contracts and direct browser certification below remain mandatory.
 assert.equal(
   gitBlobSha(forgeClientPath),
-  "8ea0d68997dfc4173dce1ad3374633dea8d8c006",
-  "Visual 5.8 is certified as CSS-only: ForgeClient.tsx must remain byte-for-byte unchanged",
+  "0cf9bad31390e687ce1db5f630fc2cb769cd5880",
+  "Client 2.0.5 certified presentation baseline: further ForgeClient.tsx changes require recertification",
 );
+
+assert.ok(forgeClient.includes('aria-label="Curva de mana do deck"'), "Client 2.0.5 must retain the read-only mana projection");
 
 for (const authorityContract of [
   'fetch("/api/decks", { cache: "no-store" })',
@@ -125,4 +129,4 @@ assert.ok(
   "Visual 5.8 regression contract must be registered as a source-contract test",
 );
 
-console.log("RUNE FORGE VISUAL 5.8 DECK BUILDER: CSS-only Forge authority + direct composition browser evidence contracts PASS");
+console.log("RUNE FORGE VISUAL 5.8 DECK BUILDER: Forge authority + Client 2.0.5 presentation + direct composition browser evidence contracts PASS");

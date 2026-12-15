@@ -157,6 +157,7 @@ async function clickText(cdp, text) {
 }
 
 async function setSelect(cdp, selector, value) {
+  await waitUntil(() => evaluate(cdp, `(() => {const select = document.querySelector(${JSON.stringify(selector)});return select instanceof HTMLSelectElement && [...select.options].some(option => option.value === ${JSON.stringify(value)});})()`), `catalog option ${value}`, 20_000);
   const changed = await evaluate(cdp, `(() => {
     const input = document.querySelector(${JSON.stringify(selector)});
     if (!(input instanceof HTMLSelectElement)) return false;
@@ -251,17 +252,18 @@ async function main() {
       15_000,
     );
     await waitUntil(
-      () => evaluate(cdp, `document.querySelectorAll('button[aria-pressed]').length >= 2`),
+      () => evaluate(cdp, `document.querySelectorAll('button[data-trade-offer-asset][aria-pressed]').length >= 2`),
       "tradable physical copies",
     );
 
     const selectedAssets = await evaluate(cdp, `(() => {
-      const buttons = [...document.querySelectorAll('button[aria-pressed]')].slice(0, 2);
+      const buttons = [...document.querySelectorAll('button[data-trade-offer-asset][aria-pressed]')].slice(0, 2);
       if (buttons.length !== 2) return false;
       buttons.forEach((button) => button.click());
       return true;
     })()`);
     assert.equal(selectedAssets, true, "Could not select two offered collectible copies");
+    await waitUntil(() => evaluate(cdp, `document.querySelectorAll('button[data-trade-offer-asset][aria-pressed="true"]').length === 2`), "two selected physical offers");
 
     await setSelect(cdp, 'select[aria-label="Carta que você deseja receber"]', "void_stalker");
     await clickText(cdp, "Adicionar");
@@ -309,7 +311,7 @@ async function main() {
       innerWidth: window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       bodyText: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim(),
-      selectedOffers: document.querySelectorAll('button[aria-pressed="true"]').length,
+      selectedOffers: document.querySelectorAll('button[data-trade-offer-asset][aria-pressed="true"]').length,
       requestedPrintingSelectors: [...document.querySelectorAll('select')].filter((node) => node.getAttribute('aria-label')?.startsWith('Versão desejada de')).length,
       serialValue: [...document.querySelectorAll('input')].find((node) => node.getAttribute('aria-label')?.startsWith('Serial desejado de'))?.value || null,
     }))()`);

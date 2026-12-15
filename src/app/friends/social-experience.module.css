@@ -1,0 +1,20 @@
+/* Client 2.0.7 — social experience, scoped to friends. */
+.social .overview {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.overview article{padding:14px 16px;background:linear-gradient(145deg,#192535,#0a111a);border:1px solid #d7b66b40;min-width:0}
+.overview strong{display:block;color:#f3e2bd;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.overview span{display:block;color:#bdc9d6;font-size:12px;margin-top:5px}
+.overview article[data-presence="true"] strong{color:#9de5bd}
+.social .panel{background:linear-gradient(150deg,#172331,#090f17);border:1px solid #d7b66b40;padding:16px;min-width:0}
+.social .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.toolbar input{flex:1 1 160px;min-width:0}
+.toolbar button{padding:8px 10px;border:1px solid #d7b66b40;color:#c4ceda;background:#101a26;font-size:12px}
+.toolbar button[aria-pressed="true"]{background:#3a2e20;border-color:#d7b66b9c;color:#f5dfab}
+.social .friendRow{background:#0b121c;border-color:#52647b55;min-width:0}
+.social .friendRow[data-online="true"]{border-left:3px solid #70c89c}
+.social .friendRow[data-online="false"]{border-left:3px solid #596778}
+.social .friendRow:hover{border-color:#d7b66b77}
+.social h1,.social h2{font-family:var(--font-display),serif}
+.social button:focus-visible,.social a:focus-visible,.social input:focus-visible{outline:2px solid #f3d99d;outline-offset:3px}
+.social .socialLinks{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:640px){.social .overview{grid-template-columns:repeat(2,minmax(0,1fr))}.social .panel{padding:12px}.social .friendRow{flex-wrap:wrap}.social .friendRow a{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.social *{transition-duration:.001ms!important;animation-duration:.001ms!important}}
