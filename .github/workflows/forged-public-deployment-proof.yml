@@ -36,11 +36,42 @@ jobs:
           # Report both endpoint outcomes even when one fails. Do not log response
           # bodies, cookies or arbitrary headers from the public origin.
           probe() {
-            local label="$1" endpoint="$2" rc=0 status
-            status="$(curl --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --proto '=https' -D "$temp_dir/$label.headers" -o "$temp_dir/$label.json" -w '%{http_code}' "$ORIGIN$endpoint")" || rc=$?
-            printf '%s: curl_exit=%s HTTP=%s\n' "$label" "$rc" "$status"
-            printf '%s: curl_exit=%s HTTP=%s\n' "$label" "$rc" "$status" >> "$GITHUB_STEP_SUMMARY"
-            [[ "$rc" == 0 && "$status" == 200 ]]
+            local label="$1" endpoint="$2" rc status url target next hop
+            url="$ORIGIN$endpoint"
+            for hop in 0 1 2; do
+              rc=0
+              status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 --proto '=https' -D "$temp_dir/$label.headers" -o "$temp_dir/$label.json" -w '%{http_code}' "$url")" || rc=$?
+              printf '%s: hop=%s curl_exit=%s HTTP=%s\n' "$label" "$hop" "$rc" "$status"
+              printf '%s: hop=%s curl_exit=%s HTTP=%s\n' "$label" "$hop" "$rc" "$status" >> "$GITHUB_STEP_SUMMARY"
+              [[ "$rc" == 0 ]] || return 1
+              if [[ "$status" == 200 ]]; then return 0; fi
+              case "$status" in 301|302|303|307|308) ;; *) return 1 ;; esac
+              target="$(awk 'tolower($1)=="location:" {sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit}' "$temp_dir/$label.headers")"
+              # Resolve relative redirects; permit only canonical HTTPS hosts and
+              # the identical API path/query. Never follow a login or other site.
+              next="$(python3 - "$url" "$target" "$endpoint" <<'PY'
+          import sys
+          from urllib.parse import urljoin, urlsplit
+          base, location, endpoint = sys.argv[1:]
+          if not location:
+              print("Redirect missing Location", file=sys.stderr)
+              sys.exit(1)
+          destination = urlsplit(urljoin(base, location))
+          expected = urlsplit(endpoint)
+          print(f"Redirect: scheme={destination.scheme}; host={destination.hostname}; API path unchanged={destination.path == expected.path}; query unchanged={destination.query == expected.query}", file=sys.stderr)
+          if (destination.scheme != "https" or destination.netloc.lower() not in {"forgedconvergence.online", "www.forgedconvergence.online"} or destination.path != expected.path or destination.query != expected.query or destination.fragment):
+              sys.exit(1)
+          print(destination.geturl())
+          PY
+              )" || return 1
+              if [[ "$next" == "$url" ]]; then
+                echo "::error::Redirect loop to identical URL"
+                return 1
+              fi
+              url="$next"
+            done
+            echo "::error::Too many redirects"
+            return 1
           }
           failed=0
           if probe health '/api/health?ready=1'; then
