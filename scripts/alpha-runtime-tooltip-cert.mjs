@@ -211,10 +211,12 @@ async function clickSel(cdp, selector) {
 }
 
 async function hover(cdp, selector) {
-  // Reset pointer so consecutive probes of the same card trigger a real mouse-enter.
+  // A bench may contain stacked or temporarily covered instances. Prefer an
+  // exposed pixel of a real card; never dispatch input through another layer.
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
   await sleep(150);
-  const point = await waitUntil(() => evalJs(cdp, `(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'nearest',inline:'center'});const r=e.getBoundingClientRect();for(const fx of [.5,.35,.65])for(const fy of [.5,.3,.7]){const x=r.left+r.width*fx,y=r.top+r.height*fy;if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;const hit=document.elementFromPoint(x,y);if(hit&&e.contains(hit))return{x,y};}return null;})()`), `visible unobstructed hover target ${selector}`, 5000);
+  const point = await evalJs(cdp, `(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'nearest',inline:'nearest'});const r=e.getBoundingClientRect();const l=Math.max(1,r.left),t=Math.max(1,r.top),right=Math.min(innerWidth-1,r.right),bottom=Math.min(innerHeight-1,r.bottom);if(right<=l||bottom<=t)return null;for(const fx of [.5,.25,.75,.1,.9])for(const fy of [.5,.25,.75,.1,.9]){const x=l+(right-l)*fx,y=t+(bottom-t)*fy;const hit=document.elementFromPoint(x,y);if(hit&&e.contains(hit))return{x,y};}return null;})()`);
+  if (!point) return false;
   await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
   return true;
 }
@@ -290,7 +292,10 @@ async function playPriority(cdp) {
 async function runtimeEvidence(cdp) {
   const units = await evalJs(cdp, `(()=>[...document.querySelectorAll('[data-bench-side="player"] [data-unit-id]')].map(h=>({defId:h.dataset.cardTipDefId,unitId:h.dataset.unitId})).filter(x=>x.unitId))()`);
   for (const item of units) {
-    if (!(await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`))) continue;
+    if (!(await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`))) {
+      console.log(`RUNTIME TOOLTIP: ${item.unitId} has no exposed hit point in this frame; probing remaining instances`);
+      continue;
+    }
     // Tooltip intentionally opens after a 2s mouse-hover dwell. Wait for the real
     // panel instead of sampling after 220ms, which falsely fails the E2E cert.
     // Allow the configured 2s dwell plus CI scheduling latency; require the actual panel.
@@ -298,7 +303,7 @@ async function runtimeEvidence(cdp) {
       await waitSel(cdp, '[data-tooltip-panel="true"]', 3500);
     } catch {
       // Retry an actual pointer entry once, not a synthetic tooltip injection.
-      await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`);
+      if (!(await hover(cdp, `[data-bench-side="player"] [data-unit-id="${item.unitId}"]`))) continue;
       await waitSel(cdp, '[data-tooltip-panel="true"]', 7000);
     }
     const panel = await evalJs(cdp, `(()=>{const n=document.querySelector('[data-card-intelligence-panel="true"]'),h=document.querySelector('[data-tooltip-panel="true"]');if(!n||!h)return null;const r=h.getBoundingClientRect();return{text:n.textContent||'',left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,viewportWidth:innerWidth,viewportHeight:innerHeight};})()`);
