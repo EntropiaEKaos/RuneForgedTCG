@@ -1,0 +1,58 @@
+name: FORGED public deployment proof
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/forged-public-deployment-proof.yml'
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: 'Optional exact approved 40-character deployment SHA'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: forged-public-deployment-proof-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  public-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      ORIGIN: https://forgedconvergence.online
+    steps:
+      - name: Verify public TLS, readiness and deployment identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$EXPECTED_SHA" && ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Expected SHA must be an exact lowercase 40-character Git SHA"
+            exit 1
+          fi
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 25 --retry 2 --proto '=https' "$ORIGIN/api/health?ready=1" -o "$temp_dir/health.json"
+          jq -e '.ok == true and .status == "ready" and .database == "available"' "$temp_dir/health.json" >/dev/null
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 25 --retry 2 --proto '=https' -D "$temp_dir/headers" "$ORIGIN/api/public/game/deployment/provenance" -o "$temp_dir/provenance.json"
+          grep -Eiq '^cache-control:.*no-store' "$temp_dir/headers"
+          jq -e '.ok == true and .deployment.environment == "production" and (.deployment.commitSha | type == "string" and test("^[0-9a-f]{40}$"))' "$temp_dir/provenance.json" >/dev/null
+          deployed_sha="$(jq -r '.deployment.commitSha' "$temp_dir/provenance.json")"
+          release="$(jq -r '.deployment.release' "$temp_dir/provenance.json")"
+          {
+            echo '### FORGED public production proof'
+            echo '- HTTPS: verified'
+            echo '- Readiness and database: available'
+            printf -- '- Release: %s\n' "$release"
+            printf -- '- Deployed commit: `%s`\n' "$deployed_sha"
+            if [[ -n "$EXPECTED_SHA" ]]; then
+              printf -- '- Requested commit: `%s`\n' "$EXPECTED_SHA"
+            else
+              echo '- No expected SHA provided: this verifies the running service, not promotion of a specific revision.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$EXPECTED_SHA" && "$deployed_sha" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Production is not yet serving the requested revision"
+            exit 1
+          fi
