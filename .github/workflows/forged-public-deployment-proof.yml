@@ -33,26 +33,57 @@ jobs:
           fi
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
-          curl --fail --silent --show-error --connect-timeout 10 --max-time 25 --retry 2 --proto '=https' "$ORIGIN/api/health?ready=1" -o "$temp_dir/health.json"
-          jq -e '.ok == true and .status == "ready" and .database == "available"' "$temp_dir/health.json" >/dev/null
-          curl --fail --silent --show-error --connect-timeout 10 --max-time 25 --retry 2 --proto '=https' -D "$temp_dir/headers" "$ORIGIN/api/public/game/deployment/provenance" -o "$temp_dir/provenance.json"
-          grep -Eiq '^cache-control:.*no-store' "$temp_dir/headers"
-          jq -e '.ok == true and .deployment.environment == "production" and (.deployment.commitSha | type == "string" and test("^[0-9a-f]{40}$"))' "$temp_dir/provenance.json" >/dev/null
-          deployed_sha="$(jq -r '.deployment.commitSha' "$temp_dir/provenance.json")"
-          release="$(jq -r '.deployment.release' "$temp_dir/provenance.json")"
-          {
-            echo '### FORGED public production proof'
-            echo '- HTTPS: verified'
-            echo '- Readiness and database: available'
-            printf -- '- Release: %s\n' "$release"
-            printf -- '- Deployed commit: `%s`\n' "$deployed_sha"
-            if [[ -n "$EXPECTED_SHA" ]]; then
-              printf -- '- Requested commit: `%s`\n' "$EXPECTED_SHA"
+          # Report both endpoint outcomes even when one fails. Do not log response
+          # bodies, cookies or arbitrary headers from the public origin.
+          probe() {
+            local label="$1" endpoint="$2" rc=0 status
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --proto '=https' -D "$temp_dir/$label.headers" -o "$temp_dir/$label.json" -w '%{http_code}' "$ORIGIN$endpoint")" || rc=$?
+            printf '%s: curl_exit=%s HTTP=%s\n' "$label" "$rc" "$status"
+            printf '%s: curl_exit=%s HTTP=%s\n' "$label" "$rc" "$status" >> "$GITHUB_STEP_SUMMARY"
+            [[ "$rc" == 0 && "$status" == 200 ]]
+          }
+          failed=0
+          if probe health '/api/health?ready=1'; then
+            if jq -e '.ok == true and .status == "ready" and .database == "available"' "$temp_dir/health.json" >/dev/null; then
+              echo 'Health: ready; database: available'
+              echo '- Readiness and database: available' >> "$GITHUB_STEP_SUMMARY"
             else
-              echo '- No expected SHA provided: this verifies the running service, not promotion of a specific revision.'
+              echo "::error::Health response did not satisfy the readiness JSON contract"
+              failed=1
             fi
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [[ -n "$EXPECTED_SHA" && "$deployed_sha" != "$EXPECTED_SHA" ]]; then
-            echo "::error::Production is not yet serving the requested revision"
-            exit 1
+          else
+            echo "::error::Public readiness request failed"
+            failed=1
           fi
+          if probe provenance '/api/public/game/deployment/provenance'; then
+            if grep -Eiq '^cache-control:.*no-store' "$temp_dir/provenance.headers"; then
+              echo 'Provenance cache policy: no-store'
+            else
+              echo "::error::Provenance is missing no-store"
+              failed=1
+            fi
+            if jq -e '.ok == true and (.deployment.commitSha | type == "string" and test("^[0-9a-f]{40}$")) and (.deployment.environment | IN("ci","preview","alpha","staging","production"))' "$temp_dir/provenance.json" >/dev/null; then
+              deployed_sha="$(jq -r '.deployment.commitSha' "$temp_dir/provenance.json")"
+              environment="$(jq -r '.deployment.environment' "$temp_dir/provenance.json")"
+              printf 'Deployed commit: %s; environment: %s\n' "$deployed_sha" "$environment"
+              printf -- '- Deployed commit: `%s` (%s)\n' "$deployed_sha" "$environment" >> "$GITHUB_STEP_SUMMARY"
+              if [[ "$environment" != production ]]; then
+                echo "::error::Runtime is not identified as production"
+                failed=1
+              fi
+              if [[ -n "$EXPECTED_SHA" && "$deployed_sha" != "$EXPECTED_SHA" ]]; then
+                echo "::error::Production is not yet serving the requested revision"
+                failed=1
+              fi
+            else
+              echo "::error::Provenance JSON did not contain a valid runtime identity"
+              failed=1
+            fi
+          else
+            echo "::error::Public provenance request failed"
+            failed=1
+          fi
+          if [[ -z "$EXPECTED_SHA" ]]; then
+            echo '- No expected SHA provided: service proof only, not a specific promotion.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$failed"
