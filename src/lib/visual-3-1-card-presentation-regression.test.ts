@@ -112,8 +112,13 @@ for (const family of CONVERGENCE_FRAME_FAMILIES) {
   const svg=readFileSync(`public/art/frames/${family}.svg`,"utf8");
   assert.match(svg,/viewBox="0 0 240 344"/);
   assert.ok(frameCss.includes(`/art/frames/${family}.svg`));
+  const texture=readFileSync(`public/art/frames/${family}.webp`);
+  assert.equal(texture.subarray(0,4).toString(),"RIFF");
+  assert.equal(texture.subarray(8,12).toString(),"WEBP");
+  assert.ok(texture.byteLength<100_000,"frame texture must stay lightweight");
+  assert.ok(frameCss.includes(`/art/frames/${family}.webp`));
   assert.doesNotMatch(svg,/<(?:script|foreignObject|image)\b/i);
 }
 assert.match(frameCss, /\[data-tooltip-selection-preview="true"\]\s*\{pointer-events:none/);
 assert.ok(frameCss.includes("prefers-reduced-motion"));
-console.log("CONVERGENCE FRAMES 7.0: eight transparent vector frame families and non-blocking selection PASS");
+console.log("CONVERGENCE FRAMES 7.0: eight transparent frame textures with vector fallbacks and non-blocking selection PASS");

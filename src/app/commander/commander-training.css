@@ -1,0 +1,37 @@
+.commander-mode-intro{display:grid;gap:12px;margin-top:18px}
+.commander-mode-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.commander-mode-cards article{min-width:0;padding:15px;border-radius:10px;background:linear-gradient(145deg,#16252c,#10151c);border:1px solid #b7914e60}
+.commander-mode-cards article[data-planned-mode]{border-color:#53617070;background:#111923}
+.commander-mode-cards h2,.commander-training-entry h2{font-size:19px;font-weight:800;color:#e9d8ae;margin:4px 0}
+.commander-mode-cards p{font-size:13px;color:#d1e5e9}
+.commander-mode-cards small,.commander-training-entry p{color:#9fafb9;font-size:12px;line-height:1.5}
+.commander-mode-status,.commander-training-tag{display:inline-block;text-transform:uppercase;letter-spacing:.13em;font-size:9px;font-weight:900;color:#e9d5a0}
+.commander-mode-cards [data-planned-mode] .commander-mode-status{color:#b4baca}
+.commander-training-entry{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px;border:1px solid #6bbacdcc;border-radius:12px;background:linear-gradient(110deg,#142c36,#172029);box-shadow:0 0 26px #173d4f55}
+.commander-training-entry>div:first-child{max-width:680px}
+.commander-training-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:5px}
+.commander-training-actions button{min-height:32px;font-size:11px;padding:6px 10px;white-space:normal}
+.commander-training-guide{border:1px solid #7ab9ca88;border-radius:9px;background:linear-gradient(110deg,#112c35,#18232b);padding:7px 9px;margin-bottom:5px;color:#d7e9ea}
+.commander-training-head{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.commander-training-copy{min-width:0;flex:1}.commander-training-copy strong{font-size:14px;color:#f6d89d;margin-left:8px}
+.commander-training-copy p{font-size:11px;line-height:1.4;margin:2px 0}
+.commander-training-log{font-size:10px;margin-top:3px;color:#c7d9df}.commander-training-log span{font-weight:800;color:#e6cc94;margin-right:5px}
+.commander-training-details{display:grid;gap:9px;padding-top:8px}
+.commander-training-phases,.commander-training-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+.commander-training-details article{border:1px solid #68839455;border-radius:6px;padding:8px;background:#0e1d25}
+.commander-training-details article[data-phase-current="true"]{border-color:#e5c480;background:#3b3426}
+.commander-training-details article b{font-size:11px;color:#f6d89d}.commander-training-details article p{font-size:11px;line-height:1.45;margin-top:4px}
+.commander-training-objectives ul{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.commander-training-objectives li{font-size:11px;border:1px solid #677f8a66;border-radius:5px;padding:4px 7px}
+.commander-training-objectives li[data-done="true"]{color:#a5eeaa;border-color:#68ba79}
+@media(max-width:720px){.commander-mode-cards{grid-template-columns:1fr}.commander-training-entry,.commander-training-head{flex-direction:column;align-items:stretch}.commander-training-actions{justify-content:flex-start}.commander-training-actions button{min-height:44px}.commander-training-copy strong{display:block;margin-left:0}.commander-training-guide{position:relative}.commander-training-phases,.commander-training-rules{grid-template-columns:1fr}}
+.commander-mode-card{min-width:0;text-align:left;padding:15px;border-radius:10px;background:linear-gradient(145deg,#142029,#10151c);border:1px solid #53617070}
+.commander-mode-card[data-selected-mode="true"]{border-color:#e2bd72;background:linear-gradient(145deg,#24323b,#25221c);box-shadow:0 0 0 1px #e2bd7240,0 0 25px #bc8d3222}
+.commander-mode-card:hover,.commander-mode-card:focus-visible{border-color:#a9ddef;outline-offset:2px}
+.commander-mode-card h2{font-size:19px;font-weight:800;color:#e9d8ae;margin:4px 0}.commander-mode-card p{font-size:13px;color:#d1e5e9}.commander-mode-card small{color:#9fafb9;font-size:12px;line-height:1.5}
+.commander-pair-invite{margin-top:12px;padding:10px;background:#122935;border:1px solid #7ab9ca88;border-radius:8px;color:#e5e4ce}
+.commander-pair-invite p{font-size:12px;line-height:1.5;margin:5px 0}.commander-pair-invite button{width:100%;overflow-wrap:anywhere}
+.commander-team-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;margin-bottom:4px;border-radius:7px;background:#18292f;border:1px solid #9ccacb66;font-size:11px;color:#c7e5e6}
+.commander-team-status b{color:#ffdc8d}
+.commander-seat-team{font-size:7px;padding:1px 3px;border-radius:3px;border:1px solid #b7c7a76b;white-space:nowrap;color:#d0e8cf}
+[data-seat-team="RIVAL"] .commander-seat-team,[data-seat-team="ARCHENEMY"] .commander-seat-team{border-color:#ea8b83;color:#ffd4cc;background:#7c2f3055}

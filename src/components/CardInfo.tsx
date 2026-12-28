@@ -13,7 +13,7 @@ import {
   reactionSpeedRuleText,
 } from "@/game/reaction-presentation";
 import type { CardDef, GameState, SentinelaInstance, UnitInstance } from "@/game/types";
-import { REGION_STYLE } from "./CardView";
+import CardView, { REGION_STYLE } from "./CardView";
 import { cardFaceIdentity } from "./card-face-presentation";
 import { convergenceFrameFamily } from "./card-frame-family";
 import { resolveCardRarityPresentation } from "@/game/card-rarity-presentation";
@@ -26,6 +26,7 @@ interface CardInfoProps {
   state?: GameState;
   costOverride?: number;
   frameRole?: "general";
+  preview?: boolean;
   publicBoard?: { power?:number; health?:number; maxHealth?:number; loyalty?:number };
 }
 
@@ -40,7 +41,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <div className="card-inspection-section-title mb-2 text-[9px] font-black uppercase tracking-[.18em] text-slate-500">{children}</div>;
 }
 
-export default function CardInfo({ defId, definition, unit, sentinela, state, costOverride, frameRole, publicBoard }: CardInfoProps) {
+export default function CardInfo({ defId, definition, unit, sentinela, state, costOverride, frameRole, publicBoard, preview = false }: CardInfoProps) {
   const def = definition ?? getCard(defId);
   const style = REGION_STYLE[def.region];
   const face = cardFaceIdentity(def, Boolean(def.isChampion || unit?.isChampion));
@@ -73,7 +74,9 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
       data-card-frame-family={frameFamily}
       className={`w-full rounded-2xl border-2 bg-slate-950/98 p-4 shadow-2xl backdrop-blur-xl ${style.border}`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="card-inspection-hero">
+      {preview && <div className="convergence-inspection-card-preview" aria-hidden="true" data-card-inspector-preview="true"><CardView defId={defId} definition={def} unit={unit} state={state} size="lg" frameRole={frameRole} publicStats={publicBoard ?? (sentinela ? {loyalty:sentinela.loyalty} : undefined)} costOverride={costOverride} className="convergence-inspection-card"/></div>}
+      <div className="card-inspection-heading flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <p className="card-inspection-header text-base font-black leading-tight text-white">
@@ -100,6 +103,7 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
           <span className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/70 text-base font-black text-white ${costDelta < 0 ? "bg-emerald-600" : costDelta > 0 ? "bg-rose-600" : "bg-sky-600"}`}>{currentCost}</span>
           {costDelta !== 0 && <div className="mt-1 text-[8px] font-bold text-slate-400">impresso {def.cost} · {signed(costDelta)}</div>}
         </div>
+      </div>
       </div>
 
       <p className="card-inspection-rules mt-3 text-[11px] leading-relaxed text-slate-100">{rulesDescription}</p>

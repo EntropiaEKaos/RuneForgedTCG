@@ -896,14 +896,15 @@ async function main(){
     await waitForCommanderUiAuthority(sourceBrowser,reactionFixture.revision,"yours",20_000);
     await waitForEnabledButton(sourceBrowser.cdp,loadout.reaction.source.name,15_000);
     await clickPrivateHandAction(sourceBrowser,loadout.reaction.source.name);
-    const selectedPreview = await waitUntil(() => evaluate<{pointerEvents:string;fits:boolean;frame:string;selected:boolean}|null>(sourceBrowser.cdp, `(() => {
+    const selectedPreview = await waitUntil(() => evaluate<{pointerEvents:string;fits:boolean;frame:string;selected:boolean;texture:string}|null>(sourceBrowser.cdp, `(() => {
       const card=document.querySelector('[data-commander-own-hand] [aria-pressed="true"]');
       const panel=document.querySelector('[data-tooltip-panel="true"][data-tooltip-selection-preview="true"]');
       if(!card||!panel)return null;
       const rect=panel.getBoundingClientRect();
-      return {pointerEvents:getComputedStyle(panel).pointerEvents,fits:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1,frame:card.getAttribute('data-card-frame-family'),selected:card.getAttribute('aria-pressed')==='true'};
+      return {pointerEvents:getComputedStyle(panel).pointerEvents,fits:rect.left>=0&&rect.top>=0&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1,frame:card.getAttribute('data-card-frame-family'),selected:card.getAttribute('aria-pressed')==='true',texture:getComputedStyle(card.querySelector('.convergence-frame-vector')).backgroundImage};
     })()`), "selected Commander spell frame and non-blocking inspector", 5_000);
     assert.equal(selectedPreview.frame,"arcane");
+    assert.ok(selectedPreview.texture.includes("/art/frames/arcane.webp"),"selected live spell must use the approved metallic texture");
     assert.equal(selectedPreview.pointerEvents,"none");
     assert.ok(selectedPreview.fits && selectedPreview.selected);
     await capture(sourceBrowser,"66a-commander-4p-selected-tooltip.png","Commander selected spell, Arcano frame and non-blocking tooltip",manifest);

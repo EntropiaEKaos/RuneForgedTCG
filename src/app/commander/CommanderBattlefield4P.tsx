@@ -27,6 +27,7 @@ type StackItem = {
   sourceId?:string|null; abilityDescription?:string|null; uncounterable:boolean;
 };
 type CombatState = {
+  mode?:"normal"|"duel"|"archenemy";archenemySeat?:number|null;teamBySeat?:number[];
   revision:number; activeSeat:number; prioritySeat:number; phase:string; turn:number; round:number; status:string; winnerSeat:number|null;
   seats:CombatSeat[]; stack:StackItem[];
   combat:{attackers:{unitId:string;controllerSeat:number;defendingSeat:number}[];blockers:{unitId:string;controllerSeat:number;attackerId:string}[]};
@@ -152,7 +153,7 @@ function BattlefieldCard({
     data-commander-combat-motion={motion||undefined}
     style={{transform:combatMotionTransform(position,motion),transition:"transform 420ms cubic-bezier(.2,.85,.2,1), filter 300ms ease",filter:motion==="attacking"?"drop-shadow(0 0 14px rgba(251,113,133,.28))":motion==="blocking"?"drop-shadow(0 0 12px rgba(34,211,238,.24))":undefined}}
   >
-    <Tooltip content={<CardInfo defId={object.defId} frameRole={object.kind==="general"?"general":undefined} publicBoard={{power:object.combat?.power,health:object.combat?.health??object.durability?.health,maxHealth:object.combat?.maxHealth??object.durability?.maxHealth,loyalty:object.loyalty}}/>} panelWidth={370} panelHeightEstimate={550} selected={selected}><div className="commander-card-inspect" tabIndex={onClick?undefined:0} aria-label={onClick?undefined:`Inspecionar ${getCard(object.defId).name}`}><CardView defId={object.defId} size="sm" frameRole={object.kind==="general"?"general":undefined} publicStats={{power:object.combat?.power,health:object.combat?.health??object.durability?.health,maxHealth:object.combat?.maxHealth??object.durability?.maxHealth,loyalty:object.loyalty}} attacking={object.attackedThisTurn} selected={selected} targetable={targetable} onClick={onClick}/></div></Tooltip>
+    <Tooltip content={<CardInfo preview defId={object.defId} frameRole={object.kind==="general"?"general":undefined} publicBoard={{power:object.combat?.power,health:object.combat?.health??object.durability?.health,maxHealth:object.combat?.maxHealth??object.durability?.maxHealth,loyalty:object.loyalty}}/>} panelWidth={370} panelHeightEstimate={550} selected={selected}><div className="commander-card-inspect" tabIndex={onClick?undefined:0} aria-label={onClick?undefined:`Inspecionar ${getCard(object.defId).name}`}><CardView defId={object.defId} size="sm" frameRole={object.kind==="general"?"general":undefined} publicStats={{power:object.combat?.power,health:object.combat?.health??object.durability?.health,maxHealth:object.combat?.maxHealth??object.durability?.maxHealth,loyalty:object.loyalty}} attacking={object.attackedThisTurn} selected={selected} targetable={targetable} onClick={onClick}/></div></Tooltip>
     {Boolean(damage)&&<span className="pointer-events-none absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border border-rose-100/80 bg-rose-500/45 px-2 py-1 text-sm font-black text-white shadow-[0_0_24px_rgba(244,63,94,.6)]" data-commander-damage-fx={damage}>-{damage}</span>}
     {barrierBroken&&<span className="pointer-events-none absolute inset-1 z-30 grid place-items-center rounded-xl border-2 border-cyan-100/80 bg-cyan-300/10 text-[8px] font-black uppercase tracking-wider text-cyan-50 shadow-[0_0_28px_rgba(34,211,238,.42)]" data-commander-barrier-break="true">BARREIRA QUEBROU</span>}
     {badge&&<span className="pointer-events-none absolute -top-2 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-rose-200/30 bg-rose-950/90 px-2 py-0.5 text-[8px] font-black uppercase tracking-wide text-rose-100 shadow-lg">{badge}</span>}
@@ -171,7 +172,7 @@ function VisibleHand({cards,handActions}:{cards:ProjectedCard[];handActions?:Rec
   const shown=cards;
   return <div className="commander-visible-hand flex items-end overflow-x-auto px-2" data-commander-own-hand aria-label={`${cards.length} cartas na sua mão`}>
     {shown.map(card=><div key={card.instanceId} className="commander-hand-card relative shrink-0 origin-bottom" data-commander-hand-instance={card.instanceId}>
-      <Tooltip content={<CardInfo defId={card.defId}/>} panelWidth={370} panelHeightEstimate={550} selected={handActions?.[card.instanceId]?.selected}><div tabIndex={0} aria-label={`Inspecionar ${getCard(card.defId).name}`} className="commander-card-inspect"><CardView defId={card.defId} size="sm" selected={handActions?.[card.instanceId]?.selected} onClick={handActions?.[card.instanceId]?.enabled?handActions[card.instanceId].play:undefined}/></div></Tooltip>{handActions?.[card.instanceId]?.enabled&&<button className="commander-hand-play" type="button" aria-label={`${handActions[card.instanceId].label}: ${getCard(card.defId).name}`} onClick={handActions[card.instanceId].play}>{handActions[card.instanceId].label}</button>}
+      <Tooltip content={<CardInfo preview defId={card.defId}/>} panelWidth={370} panelHeightEstimate={550} selected={handActions?.[card.instanceId]?.selected}><div tabIndex={0} aria-label={`Inspecionar ${getCard(card.defId).name}`} className="commander-card-inspect"><CardView defId={card.defId} size="sm" selected={handActions?.[card.instanceId]?.selected} onClick={handActions?.[card.instanceId]?.enabled?handActions[card.instanceId].play:undefined}/></div></Tooltip>{handActions?.[card.instanceId]?.enabled&&<button className="commander-hand-play" type="button" aria-label={`${handActions[card.instanceId].label}: ${getCard(card.defId).name}`} onClick={handActions[card.instanceId].play}>{handActions[card.instanceId].label}</button>}
     </div>)}
     {cards.length>shown.length&&<span className="ml-2 self-center text-[9px] font-black text-cyan-100">+{cards.length-shown.length}</span>}
   </div>;
@@ -190,12 +191,12 @@ function HiddenHand({count}:{count:number}){
 }
 
 function SeatZone({
-  position,seat,runtime,collection,isViewer,isActive,hasPriority,
+  position,seat,runtime,collection,isViewer,isActive,hasPriority,teamLabel,
   attackableIds,blockableIds,incomingAttackerIds,declaredAttackerIds,declaredBlockerIds,selectedAttackerId,selectedBlockerId,
   nexusDamage,objectDamage,barrierBrokenIds,
   canTargetNexus,onTargetNexus,onSelectAttacker,onSelectBlocker,onTargetIncomingAttacker,busy,handActions,
 }:{
-  position:Position;seat:Seat|undefined;runtime:CombatSeat;collection:CollectionCard[];isViewer:boolean;isActive:boolean;hasPriority:boolean;
+  position:Position;seat:Seat|undefined;runtime:CombatSeat;collection:CollectionCard[];isViewer:boolean;isActive:boolean;hasPriority:boolean;teamLabel?:string;
   attackableIds:Set<string>;blockableIds:Set<string>;incomingAttackerIds:Set<string>;declaredAttackerIds:Set<string>;declaredBlockerIds:Set<string>;
   selectedAttackerId:string|null;selectedBlockerId:string|null;nexusDamage:number;objectDamage:Record<string,number>;barrierBrokenIds:Set<string>;
   canTargetNexus:boolean;onTargetNexus?:()=>void;
@@ -210,12 +211,13 @@ function SeatZone({
     data-commander-position={position}
     data-seat-priority={hasPriority}
     data-seat-active={isActive}
+    data-seat-team={teamLabel}
   >
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <b className="grandhall-seat-title truncate text-xs text-white">P{runtime.seat+1} · {playerName}</b>
-          {isViewer&&<span className="rounded-full border border-cyan-200/25 px-1.5 py-0.5 text-[8px] font-black uppercase text-cyan-100">VOCÊ</span>}
+          {teamLabel&&<span className="commander-seat-team">{teamLabel}</span>}{isViewer&&<span className="rounded-full border border-cyan-200/25 px-1.5 py-0.5 text-[8px] font-black uppercase text-cyan-100">VOCÊ</span>}
         </div>
         <div className="mt-1 flex flex-wrap gap-2 text-[9px] uppercase tracking-wide text-slate-500">
           {isActive&&<span className="text-amber-200">TURNO</span>}
@@ -238,7 +240,7 @@ function SeatZone({
 
     <div className="commander-seat-field mt-3 grid grid-cols-[72px_minmax(0,1fr)_64px] items-center gap-2">
       <div className="commander-general-zone relative" data-commander-general-zone={runtime.general.zone} title={`General · ${getCard(runtime.general.defId).name} · ${runtime.general.zone} · ${runtime.general.castCount} conjuração(ões)`}>
-        <Tooltip content={<CardInfo defId={runtime.general.defId} frameRole="general"/>} panelWidth={370} panelHeightEstimate={550}><div className="commander-card-inspect" tabIndex={0} aria-label={`Inspecionar General ${getCard(runtime.general.defId).name}`}><CardView defId={runtime.general.defId} size="sm" frameRole="general" dimmed={runtime.general.zone!=="battlefield"}/></div></Tooltip>
+        <Tooltip content={<CardInfo preview defId={runtime.general.defId} frameRole="general"/>} panelWidth={370} panelHeightEstimate={550}><div className="commander-card-inspect" tabIndex={0} aria-label={`Inspecionar General ${getCard(runtime.general.defId).name}`}><CardView defId={runtime.general.defId} size="sm" frameRole="general" dimmed={runtime.general.zone!=="battlefield"}/></div></Tooltip>
         <span className="absolute -bottom-1 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-200/20 bg-black/90 px-1.5 py-0.5 text-[8px] font-black text-amber-100">{runtime.general.zone==="battlefield"?"Em campo":runtime.general.zone==="general_zone"?"Comando":runtime.general.zone} · {runtime.general.castCount}x</span>
       </div>
 
@@ -396,7 +398,7 @@ function StackCore({combat,collection}:{combat:CombatState;collection:Collection
           data-commander-stack-top={index===0||undefined}
         >
           {hasCard&&item.defId
-            ? <Tooltip content={<CardInfo defId={item.defId}/>} panelWidth={370} panelHeightEstimate={550}><CardView defId={item.defId} size="sm" dimmed={index>0}/></Tooltip>
+            ? <Tooltip content={<CardInfo preview defId={item.defId}/>} panelWidth={370} panelHeightEstimate={550}><CardView defId={item.defId} size="sm" dimmed={index>0}/></Tooltip>
             : <div className="grid h-28 w-20 place-items-center rounded-xl border border-violet-200/25 bg-violet-950/90 p-2 text-[8px] font-black text-violet-50 shadow-xl">{item.abilityDescription||item.actionKind||"AÇÃO"}</div>}
           {index===0&&<span className="absolute -top-2 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-violet-200/35 bg-violet-950/95 px-2 py-0.5 text-[8px] font-black uppercase tracking-wide text-violet-100 shadow-lg">TOPO · P{item.controllerSeat+1}</span>}
           {item.uncounterable&&<span className="absolute -bottom-2 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-200/30 bg-amber-950/95 px-2 py-0.5 text-[7px] font-black uppercase text-amber-100">NÃO ANULÁVEL</span>}
@@ -440,10 +442,12 @@ export default function CommanderBattlefield4P({
   for(const runtime of combat.seats)seatByPosition.set(relativePosition(runtime.seat,viewer),runtime);
 
   const viewerRuntime=combat.seats.find(seat=>seat.seat===viewer);
+  const allied=(seat:number)=>seat===viewer||Boolean(combat.mode&&combat.mode!=="normal"&&combat.teamBySeat&&combat.teamBySeat[seat]===combat.teamBySeat[viewer]);
+  const teamLabel=(seat:number)=>combat.mode==="archenemy"?(seat===combat.archenemySeat?"ARCHENEMY":allied(seat)?"COALIZÃO · ALIADO":"COALIZÃO"):combat.mode==="duel"?allied(seat)?"ALIADO":"RIVAL":undefined;
   const assignedAttackerIds=new Set(combat.combat.attackers.map(attack=>attack.unitId));
   const assignedBlockerIds=new Set(combat.combat.blockers.map(block=>block.unitId));
   const blockedAttackerIds=new Set(combat.combat.blockers.map(block=>block.attackerId));
-  const canCombatInteract=combat.phase==="combat"&&combat.prioritySeat===viewer&&!viewerRuntime?.eliminated;
+  const canCombatInteract=combat.status==="active"&&combat.phase==="combat"&&combat.prioritySeat===viewer&&!viewerRuntime?.eliminated;
   const viewerIsActive=combat.activeSeat===viewer;
   const attackableIds=new Set(
     (canCombatInteract&&viewerIsActive?(viewerRuntime?.battlefield||[]):[])
@@ -591,6 +595,7 @@ export default function CommanderBattlefield4P({
             isViewer={runtime.seat===viewer}
             isActive={runtime.seat===combat.activeSeat}
             hasPriority={runtime.seat===combat.prioritySeat}
+            teamLabel={teamLabel(runtime.seat)}
             attackableIds={attackableIds}
             blockableIds={blockableIds}
             incomingAttackerIds={incomingAttackerIds}
@@ -601,7 +606,7 @@ export default function CommanderBattlefield4P({
             nexusDamage={resolutionFx?.nexusDamage[runtime.seat]||0}
             objectDamage={resolutionFx?.objectDamage||{}}
             barrierBrokenIds={new Set(resolutionFx?.barrierBroken||[])}
-            canTargetNexus={Boolean(selectedAttackerId&&runtime.seat!==viewer&&!runtime.eliminated)}
+            canTargetNexus={Boolean(selectedAttackerId&&!allied(runtime.seat)&&!runtime.eliminated)}
             onTargetNexus={()=>void commitAttack(runtime.seat)}
             onSelectAttacker={(id)=>{setSelectedAttackerId(current=>current===id?null:id);setSelectedBlockerId(null);}}
             onSelectBlocker={(id)=>{setSelectedBlockerId(current=>current===id?null:id);setSelectedAttackerId(null);}}

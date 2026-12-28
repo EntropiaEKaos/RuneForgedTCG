@@ -324,6 +324,9 @@ async function runtimeEvidence(cdp) {
       continue;
     }
     assert.ok(panel.width >= 300);
+    const preview = await evalJs(cdp, `(()=>{const card=document.querySelector('[data-tooltip-panel="true"] [data-card-inspector-preview="true"] .card-shell');const layer=card?.querySelector('.convergence-frame-vector');const r=card?.getBoundingClientRect();return {visible:!!r&&r.width>95&&r.height>140,texture:layer?getComputedStyle(layer).backgroundImage:"",family:card?.getAttribute('data-card-frame-family')||""}})()`);
+    assert.ok(preview.visible && preview.family,"manual tooltip must reveal the actual enlarged card");
+    assert.ok(preview.texture.includes('/art/frames/') && preview.texture.includes('.webp'),"approved metallic artwork must render on the live card");
     assert.ok(panel.left >= 0 && panel.top >= 0);
     assert.ok(panel.right <= panel.viewportWidth + 1 && panel.bottom <= panel.viewportHeight + 1);
     return { ...item, panel };

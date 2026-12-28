@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isFourPlayerSpellChainSupported } from "@/game/four-player-spell-contract";
 import CommanderBattlefield4P from "./CommanderBattlefield4P";
+import CommanderTrainingGuide, { type TrainingMilestone } from "./CommanderTrainingGuide";
+import { baseCardsOnly } from "@/game/cards";
+import type { CommanderTraining } from "@/lib/commander-training";
+import "./commander-training.css";
+type TrainingRuntime = typeof import("@/lib/commander-training");
+type MutableProjection<T> = T extends readonly (infer U)[] ? MutableProjection<U>[] : T extends object ? {-readonly [K in keyof T]: MutableProjection<T[K]>} : T;
+function mutableProjection<T>(value:T):MutableProjection<T>{return structuredClone(value) as MutableProjection<T>;}
 import {
   commanderMutationNeedsResync,
   commanderResumeNeedsResync,
@@ -39,15 +46,17 @@ type AbilityOption = {
   exhaustSelf:boolean; consumeBarrier:boolean; sacrificeSelf:boolean; loyaltyDelta?:number; maxUsesPerRound?:number|null;
   respondsTo?:string[]; stackTargetId?:string;
 };
+type CommanderMode="normal"|"duel"|"archenemy";
 type CombatState = {
+  mode?:CommanderMode; archenemySeat?:number|null; winningSeats?:number[]|null; teamBySeat?:number[];
   kind:string; engineVersion:number; revision:number; viewerSeat:number; activeSeat:number; prioritySeat:number; priorityDeadlineAt:number;
   round:number; turn:number; phase:string; status:string; winnerSeat:number|null; seats:CombatSeat[];
   stack:ProjectedStackItem[];
   abilities:AbilityOption[];
   combat:{attackers:{unitId:string;controllerSeat:number;defendingSeat:number}[];blockers:{unitId:string;controllerSeat:number;attackerId:string}[]};
 };
-type Room = { code:string; state:string; activeSeat:number; round:number; version:number; viewerSeat:number|null; hostPlayerId:number; seats:Seat[]; rules:any; gameState:any; combat?:CombatState|null; engineKind?:string|null };
-type LobbySummary = { code:string; state:string; seatCount:number; viewerJoined:boolean };
+type Room = { mode?:CommanderMode; queued?:boolean; archenemySeat?:number|null; code:string; state:string; activeSeat:number; round:number; version:number; viewerSeat:number|null; hostPlayerId:number; seats:Seat[]; rules:any; gameState:any; combat?:CombatState|null; engineKind?:string|null };
+type LobbySummary = { mode?:CommanderMode; queued?:boolean; code:string; state:string; seatCount:number; viewerJoined:boolean };
 
 const COUNT = 60;
 const COUNTER_FILTERS = {unit:"counter_unit",spell:"counter_spell",sentinela:"counter_sentinela"} as const;
@@ -72,11 +81,22 @@ function phaseLabel(phase:string){
 }
 
 export default function CommanderClient(){
-  const [collection,setCollection]=useState<CollectionCard[]>([]);
+  const [ownedCollection,setCollection]=useState<CollectionCard[]>([]);
   const [deck,setDeck]=useState<string[]>([]);
   const [general,setGeneral]=useState("");
+  const [selectedMode,setSelectedMode]=useState<CommanderMode>("normal");
+  const [resumeCode,setResumeCode]=useState<string|null>(null);
   const [rooms,setRooms]=useState<LobbySummary[]>([]);
-  const [room,setRoom]=useState<Room|null>(null);
+  const [liveRoom,setRoom]=useState<Room|null>(null);
+  const [training,setTraining]=useState<CommanderTraining|null>(null);
+  const [trainingRuntime,setTrainingRuntime]=useState<TrainingRuntime|null>(null);
+  const [trainingGuide,setTrainingGuide]=useState(true);
+  const [trainingMilestones,setTrainingMilestones]=useState<TrainingMilestone[]>([]);
+  const [trainingStarting,setTrainingStarting]=useState(false);
+  const [trainingPaused,setTrainingPaused]=useState(false);
+  const room:Room|null=useMemo(()=>training&&trainingRuntime?mutableProjection(trainingRuntime.trainingRoom(training)):liveRoom,[training,trainingRuntime,liveRoom]);
+  const practiceCollection:CollectionCard[]=useMemo(()=>baseCardsOnly().map(c=>({...c,owned:0})),[]);
+  const collection=training?practiceCollection:ownedCollection;
   const [joinCode,setJoinCode]=useState("");
   const [pendingSpellInstanceId,setPendingSpellInstanceId]=useState<string|null>(null);
   const [pendingAbility,setPendingAbility]=useState<AbilityOption|null>(null);
@@ -94,6 +114,7 @@ export default function CommanderClient(){
 
   const loadCollection=useCallback(async()=>{
     const response=await fetch("/api/collection",{cache:"no-store",credentials:"include"});
+    if(response.status===401){setCollection([]);return;}
     const data=await response.json();
     if(!response.ok||!data.ok) throw new Error(data.error||"Falha ao carregar coleção");
     setCollection((data.collection||[]).filter((card:CollectionCard)=>card.collectible!==false&&card.owned>0));
@@ -102,6 +123,8 @@ export default function CommanderClient(){
     const response=await fetch("/api/commander",{cache:"no-store",credentials:"include"});
     const data=await response.json();
     if(response.ok&&data.ok) setRooms(data.rooms||[]);
+    const active=await fetch("/api/commander/matchmaking",{cache:"no-store",credentials:"include"});
+    if(active.ok){const own=await active.json();setResumeCode(own.room?.code??null);}
   },[]);
   const loadRoom=useCallback(async(code:string)=>{
     if(!code)return null;
@@ -112,6 +135,8 @@ export default function CommanderClient(){
     setRoom(current=>{
       const currentRevision=current?.combat?.revision;
       const incomingRevision=incoming?.combat?.revision;
+      if(current?.state==="playing"&&incoming.state==="waiting")return current;
+      if(current?.code===incoming.code&&incoming.version<current.version)return current;
       if(current?.code===incoming.code&&!commanderSnapshotMayReplace(currentRevision,incomingRevision))return current;
       return incoming;
     });
@@ -130,9 +155,21 @@ export default function CommanderClient(){
   },[clearPendingCombatIntent,loadRoom]);
 
   useEffect(()=>{const id=window.setTimeout(()=>{void Promise.all([loadCollection(),loadRooms()]).catch((e)=>console.error("[commander] initial load failed",e));},0);return()=>window.clearTimeout(id);},[loadCollection,loadRooms]);
-  useEffect(()=>{if(!room)return;const id=window.setInterval(()=>void loadRoom(room.code),3000);return()=>window.clearInterval(id)},[room,loadRoom]);
   useEffect(()=>{
-    if(!room?.code)return;
+    if(!room||training)return;
+    const id=window.setInterval(async()=>{
+      try{
+      if(room.mode==="duel"&&room.state==="waiting"){
+        const response=await fetch("/api/commander/matchmaking",{cache:"no-store",credentials:"include"}).catch(()=>null);
+        if(response?.ok){const data=await response.json();if(data.room?.code){await loadRoom(data.room.code);return;}setRoom(current=>current?.code===room.code&&current.state==="waiting"?null:current);setResumeCode(null);setError("A dupla ou a fila expirou. Crie uma nova dupla para continuar.");return;}
+      }
+      await loadRoom(room.code);
+      }catch{/* transient polling failure; next interval or reconnect retries */}
+    },3000);
+    return()=>window.clearInterval(id);
+  },[room,loadRoom,training]);
+  useEffect(()=>{
+    if(!room?.code||training)return;
     const code=room.code;
     const onOnline=()=>{if(commanderResumeNeedsResync("network_reconnect",navigator.onLine))void resyncRoom(code)};
     const onFocus=()=>{if(commanderResumeNeedsResync("window_focus",navigator.onLine))void resyncRoom(code)};
@@ -145,7 +182,7 @@ export default function CommanderClient(){
       window.removeEventListener("focus",onFocus);
       document.removeEventListener("visibilitychange",onVisibility);
     };
-  },[room?.code,resyncRoom]);
+  },[room?.code,resyncRoom,training]);
   useEffect(()=>{
     const id=window.setTimeout(clearPendingCombatIntent,0);
     return()=>window.clearTimeout(id);
@@ -157,6 +194,36 @@ export default function CommanderClient(){
     const id=window.setInterval(tick,250);
     return()=>window.clearInterval(id);
   },[room?.combat?.priorityDeadlineAt]);
+
+  async function startTraining(withGuide=true){
+    if(trainingStarting)return;
+    setTrainingStarting(true);setError("");
+    try{
+      const runtime=await import("@/lib/commander-training");
+      const seed=Date.now()>>>0;
+      const next=await runtime.createCommanderTraining(seed);
+      setTrainingRuntime(runtime);setTraining(next);setTrainingGuide(withGuide);
+      setTrainingMilestones([]);setTrainingPaused(false);setRoom(null);clearPendingCombatIntent();
+    }catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar o treino.");}
+    finally{setTrainingStarting(false);}
+  }
+  const practiceSeed=training?.seed;
+  useEffect(()=>{if(practiceSeed!==undefined)window.scrollTo({top:0,left:0,behavior:"auto"});},[practiceSeed]);
+  function exitTraining(){
+    setTraining(null);setTrainingRuntime(null);setTrainingMilestones([]);setTrainingPaused(false);setError("");clearPendingCombatIntent();
+    void loadRooms();
+  }
+  useEffect(()=>{
+    if(!training||!trainingRuntime||trainingPaused||training.halted||training.envelope.match.status==="completed"||training.envelope.match.resolution.priority.holder==="p1")return;
+    const id=window.setTimeout(()=>{
+      try{
+        const next=trainingRuntime.trainingBotStep(training);
+        if(next===training){setTrainingPaused(true);return;}
+        setTraining(current=>current===training?next:current);
+      }catch(e){setTrainingPaused(true);setError(e instanceof Error?e.message:"O treino foi pausado.");}
+    },350);
+    return()=>window.clearTimeout(id);
+  },[training,trainingRuntime,trainingPaused]);
 
   const generals=useMemo(()=>collection.filter(card=>(card.isChampion||card.isLegend)&&card.owned>countOf(deck,card.defId)),[collection,deck]);
   const selectedGeneral=collection.find(card=>card.defId===general);
@@ -187,13 +254,25 @@ export default function CommanderClient(){
         }
         throw new Error(data.error||"Falha no Commander");
       }
-      if(data.room)setRoom(data.room);
+      if(body.action==="leave"){setRoom(null);setJoinCode("");}
+      if(data.room){setRoom(data.room);setJoinCode(data.room.code);}
       if(data.code){setJoinCode(data.code);await loadRoom(data.code);}
       await loadRooms();
     }catch(e){setError(e instanceof Error?e.message:"Falha no Commander")}finally{setBusy(false)}
   }
   async function combatCommand(commandType:"pass_priority"|"cast_general"|"play_card"|"activate_ability"|"declare_attacker"|"declare_blocker"|"end_turn"|"concede",payload:Record<string,unknown>={}) {
     if(!room?.combat)return;
+    if(training&&trainingRuntime){
+      setError("");
+      try{
+        const next=trainingRuntime.trainingHumanCommand(training,commandType,payload);
+        setTraining(next);setTrainingPaused(false);
+        const milestone=commandType as TrainingMilestone;
+        const track:TrainingMilestone[]=["pass_priority","play_card","cast_general","declare_attacker","declare_blocker","activate_ability"];
+        setTrainingMilestones(current=>Array.from(new Set([...current,...(track.includes(milestone)?[milestone]:[]),...(room.combat!.stack.length>0&&(commandType==="play_card"||commandType==="activate_ability")?["reaction" as const]:[])])));
+      }catch(e){setError(e instanceof Error?e.message:"Jogada inválida. Consulte a fase e a prioridade.");}
+      return;
+    }
     await mutate(`/api/commander/${room.code}`,{
       action:"combat-command",
       commandType,
@@ -246,13 +325,17 @@ export default function CommanderClient(){
     && !object.stunned
     && !assignedBlockerIds.has(object.id)
   );
-  const livingOpponents=(combat?.seats||[]).filter(seat=>!seat.eliminated&&seat.seat!==room?.viewerSeat);
+  const viewerIndex=room?.viewerSeat??-1;
+  const isAlly=(seat:number)=>seat===viewerIndex||Boolean(combat?.mode&&combat.mode!=="normal"&&combat.teamBySeat&&combat.teamBySeat[seat]===combat.teamBySeat[viewerIndex]);
+  const livingOpponents=(combat?.seats||[]).filter(seat=>!seat.eliminated&&!isAlly(seat.seat));
+  const roomMode=room?.mode??combat?.mode??selectedMode;
+  const modeLabel=roomMode==="duel"?"Duel Commander 2v2":roomMode==="archenemy"?"Archenemy 1v3":"Commander normal 4P";
   const viewerSeatKey=room?.viewerSeat==null?null:`p${room.viewerSeat+1}`;
   const pendingSpell=viewerRuntime?.hand?.find(card=>card.instanceId===pendingSpellInstanceId);
   const pendingSpellDef=pendingSpell?collection.find(item=>item.defId===pendingSpell.defId):undefined;
   const pendingSpellTargetKind=pendingSpellDef?.type==="Equipment"?"allyUnit":pendingSpellDef?.spell?.target;
   const pendingTargetKind=pendingAbility?.targetKind||pendingSpellTargetKind;
-  const pendingCounterTargets=pendingSpellDef?legalCounterTargets(pendingSpellDef,stackItems):[];
+  const pendingCounterTargets=pendingSpellDef?legalCounterTargets(pendingSpellDef,stackItems).filter(item=>combat?.mode==="normal"||!combat?.mode||!isAlly(item.controllerSeat)):[];
   const pendingGraveyardTargets=(combat?.seats||[]).flatMap(seat=>
     seat.graveyard
       .filter(card=>{
@@ -260,14 +343,16 @@ export default function CommanderClient(){
         const allied=seat.seat===room?.viewerSeat;
         if(pendingTargetKind==="allyGraveyardCard"&&!allied)return false;
         if(pendingTargetKind==="allyGraveyardUnit"&&(!allied||collection.find(item=>item.defId===card.defId)?.type!=="Unit"))return false;
-        if(pendingTargetKind==="enemyGraveyardCard"&&allied)return false;
+        if(pendingTargetKind==="enemyGraveyardCard"&&isAlly(seat.seat))return false;
         return true;
       })
       .map(card=>({seat:seat.seat,card}))
   );
   const pendingBoardTargets=battlefieldObjects.filter(object=>{
     if(!pendingTargetKind||(!UNIT_TARGETS.has(pendingTargetKind)&&!PERMANENT_TARGETS.has(pendingTargetKind)&&!SENTINELA_TARGETS.has(pendingTargetKind)&&pendingTargetKind!=="anyBoard"))return false;
-    const allied=object.controllerSeat===viewerSeatKey;
+    const own=object.controllerSeat===viewerSeatKey;
+    const allied=isAlly(Number(object.controllerSeat.slice(1))-1);
+    if(pendingSpellDef?.type==="Equipment"&&!own)return false;
     if(UNIT_TARGETS.has(pendingTargetKind)){
       if(!["unit","general","token"].includes(object.kind)||!object.combat||object.combat.health<=0)return false;
       if(pendingTargetKind==="enemyUnit"&&allied)return false;
@@ -360,7 +445,7 @@ export default function CommanderClient(){
     const stageable=physical||spell;
     const availableMana=(viewerRuntime.mana??0)+(cardCanUseSpellMana(definition)?(viewerRuntime.spellMana??0):0);
     const affordable=(definition?.cost??0)<=availableMana;
-    const counterTargets=definition?legalCounterTargets(definition,stackItems):[];
+    const counterTargets=definition?legalCounterTargets(definition,stackItems).filter(item=>combat?.mode==="normal"||!combat?.mode||!isAlly(item.controllerSeat)):[];
     const proactive=definition?.archetypeKey!=="trap";
     const reactive=Boolean(spell&&definition?.speed&&stackTop&&stackTop.actionKind&&(stackTop.actionKind!=="spell"||definition.speed==="Burst")&&(definition.spell?.kind!=="negateSpell"||counterTargets.length>0));
     const hasEquipmentTarget=definition?.type!=="Equipment"||(viewerRuntime?.battlefield||[]).some(object=>
@@ -378,7 +463,7 @@ export default function CommanderClient(){
     return [card.instanceId,{enabled:!busy&&canStage,selected:card.instanceId===pendingSpellInstanceId,label:reactive?"Responder":needsTarget?"Alvo":"Jogar",play:()=>void playHandCard(card,definition)}];
   }));
 
-  return <main className="grandhall-commander-client min-h-screen bg-[#06090e] text-slate-100" data-commander-room-state={room?.state??"lobby"}>
+  return <main className="grandhall-commander-client min-h-screen bg-[#06090e] text-slate-100" data-commander-room-state={combat?.status==="completed"?"playing":room?.state??"lobby"} data-commander-training={Boolean(training)}>
     <div className="grandhall-commander-shell mx-auto max-w-[1500px] px-5 py-8">
       <header className="grandhall-commander-heading border-b border-white/10 pb-6">
         <p className="text-[10px] font-black uppercase tracking-[.3em] text-amber-200/55">FORGED · EXPERIMENTAL MULTIPLAYER</p>
@@ -388,10 +473,21 @@ export default function CommanderClient(){
       {error&&<div className="mt-5 border border-red-400/25 bg-red-950/20 p-3 text-sm text-red-200">{error}</div>}
       {resyncing&&<div className="mt-5 border border-cyan-300/20 bg-cyan-950/20 p-3 text-sm text-cyan-100">Reconectando ao estado autoritativo da partida…</div>}
 
+      {!room&&<section className="commander-mode-intro" aria-label="Modos Commander">
+        <div className="commander-mode-cards">
+          <button type="button" className="commander-mode-card" data-selected-mode={selectedMode==="normal"} aria-pressed={selectedMode==="normal"} onClick={()=>setSelectedMode("normal")}><span className="commander-mode-status">4P · clássico</span><h2>Commander normal</h2><p>4 jogadores · todos contra todos</p><small>Crie uma sala ou entre no lobby.</small></button>
+          <button type="button" className="commander-mode-card" data-selected-mode={selectedMode==="duel"} aria-pressed={selectedMode==="duel"} onClick={()=>setSelectedMode("duel")}><span className="commander-mode-status">Alpha experimental</span><h2>Duel Commander</h2><p>2v2 · dupla de amigos</p><small>Convide um aliado e enfrente outra dupla.</small></button>
+          <button type="button" className="commander-mode-card" data-selected-mode={selectedMode==="archenemy"} aria-pressed={selectedMode==="archenemy"} onClick={()=>setSelectedMode("archenemy")}><span className="commander-mode-status">Alpha experimental</span><h2>Archenemy</h2><p>1v3 · confronto cooperativo</p><small>O chefe é sorteado: 45 Nexus e mana inicial extra.</small></button>
+        </div>
+        <article className="commander-training-entry">
+          <div><span className="commander-training-tag">Academia do Nexus</span><h2>Aprenda Commander jogando</h2><p>Entre sozinho com um deck de prática e enfrente três bots na mesa de quatro jogadores. Tutorial interativo por fase, sem relógio, sem custo e sem afetar ranking, coleção ou economia.</p></div>
+          <div className="commander-training-actions"><button className="btn-primary" disabled={trainingStarting} onClick={()=>void startTraining(true)}>{trainingStarting?"Preparando treino…":"Iniciar tutorial contra 3 bots"}</button><button className="btn-ghost" disabled={trainingStarting} onClick={()=>void startTraining(false)}>Treinar sem guia</button></div>
+        </article>
+      </section>}
       {room ? <section className="grandhall-commander-room mt-7 grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
         <div className="grandhall-commander-room-main border border-white/10 bg-white/[.025] p-6">
           <div className="grandhall-room-heading flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-xs uppercase tracking-[.2em] text-slate-500">Sala {room.code}</p><h2 className="mt-1 text-2xl font-black">{room.state==="playing"?"Partida 4P iniciada":"Lobby 4P"}</h2></div>
+            <div><p className="text-xs uppercase tracking-[.2em] text-slate-500">{training?"Treino privado":"Sala "+room.code}</p><h2 className="mt-1 text-2xl font-black">{training?"Academia do Nexus":combat?.status==="completed"?modeLabel+" · encerrada":room.state==="playing"?(roomMode==="normal"?"Partida 4P iniciada":modeLabel):roomMode==="duel"?"Forme sua dupla":modeLabel+" · lobby"}</h2></div>
             <span className="border border-amber-200/20 px-3 py-2 text-xs font-black uppercase text-amber-100">{room.state} · v{room.version}</span>
           </div>
           <div className="grandhall-room-summary mt-6 grid gap-4 md:grid-cols-2">
@@ -406,8 +502,19 @@ export default function CommanderClient(){
               </article>
             })}
           </div>
-          {room.state==="playing"&&<div className="grandhall-room-game mt-5 border border-white/10 p-4">
-            {combat?<><CommanderBattlefield4P
+          {(room.state==="playing"||combat?.status==="completed")&&<div className="grandhall-room-game mt-5 border border-white/10 p-4">
+            {combat?<>{!training&&combat.mode&&combat.mode!=="normal"&&<div className="commander-team-status" data-commander-mode={combat.mode}>
+              <b>{combat.mode==="duel"?(viewerIndex%2===0?"Equipe A":"Equipe B"):combat.archenemySeat===viewerIndex?"Você é o Archenemy":"Coalizão contra o Archenemy"}</b>
+              <span>{combat.status==="completed"?(combat.winningSeats?.includes(viewerIndex)?"Sua equipe venceu!":"Equipe adversária venceu."):(combat.mode==="duel"?"Ataque somente os rivais; a última equipe sobrevivente vence.":"O arqui-inimigo foi sorteado. A coalizão coopera, com o chefe tendo vantagens experimentais.")}</span>
+            </div>}{combat.status==="completed"&&!training&&(!combat.mode||combat.mode==="normal")&&<div className="commander-team-status"><b>{combat.winnerSeat===viewerIndex?"Vitória!":"Partida encerrada"}</b><span>Vencedor: P{(combat.winnerSeat??0)+1}</span></div>}{training&&<CommanderTrainingGuide
+              phase={combat.phase} activeSeat={combat.activeSeat} prioritySeat={combat.prioritySeat} stackDepth={stackItems.length}
+              hasAttackers={attackable.length>0} hasBlockers={incomingAttackers.length>0&&blockable.length>0}
+              pendingTarget={Boolean(pendingSpellInstanceId||pendingAbility)} availableCards={Object.values(visibleHandActions).some(action=>action.enabled)}
+              complete={combat.status==="completed"} winnerSeat={combat.winnerSeat} humanEliminated={Boolean(viewerRuntime?.eliminated)}
+              botName={priorityHolderName||"bot"} lastAction={training.lastAction} milestones={trainingMilestones} enabled={trainingGuide}
+              onToggle={()=>setTrainingGuide(v=>!v)} onRestart={()=>void startTraining(trainingGuide)} onExit={exitTraining}
+              onContinue={trainingPaused?()=>setTrainingPaused(false):undefined}
+            />}<CommanderBattlefield4P
               room={room}
               combat={combat}
               collection={collection}
@@ -535,17 +642,22 @@ export default function CommanderClient(){
               </div>}
             </div>}
 
-            <p className="mt-3 text-xs text-slate-500">Comandos enviados com revisionamento autoritativo; ações fora de prioridade, turno ou timing são recusadas pelo servidor.</p></>:<><p className="text-sm">Rodada <b>{room.round}</b> · compatibilidade de sala anterior.</p>{room.viewerSeat===room.activeSeat&&<button className="btn-primary mt-3" disabled={busy} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"pass-turn"})}>Passar turno</button>}</>}
+            <p className="mt-3 text-xs text-slate-500">{training?"Treino local com o mesmo motor e revisão de legalidade. Nenhuma carta, partida ou recompensa é gravada no servidor.":"Comandos enviados com revisionamento autoritativo; ações fora de prioridade, turno ou timing são recusadas pelo servidor."}</p></>:<><p className="text-sm">Rodada <b>{room.round}</b> · compatibilidade de sala anterior.</p>{room.viewerSeat===room.activeSeat&&<button className="btn-primary mt-3" disabled={busy} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"pass-turn"})}>Passar turno</button>}</>}
           </div>}
         </div>
         <aside className="grandhall-room-controls border border-white/10 bg-black/20 p-5">
-          <h3 className="font-black">Controles do lobby</h3>
+          <h3 className="font-black">{training?"Controles do treino":"Controles do lobby"}</h3>
+          {room.state==="waiting"&&roomMode==="duel"&&<div className="commander-pair-invite">
+            <b>Convide seu parceiro</b><p>Envie o código privado de 12 caracteres para seu amigo. Cada dupla possui dois assentos e entra na fila quando ambos estiverem prontos.</p>
+            <button type="button" className="btn-ghost" onClick={()=>void navigator.clipboard.writeText(room.code).catch(()=>setError("Copie o código exibido: "+room.code))}>Copiar código {room.code}</button>
+            {room.queued&&<p role="status" className="text-cyan-200">Buscando outra dupla… fila de até 5 minutos.</p>}
+          </div>}
           {room.state==="waiting"&&<>
-            <button className="btn-primary mt-4 w-full" disabled={busy||room.viewerSeat==null} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"ready",ready:!room.seats.find(s=>s.seat===room.viewerSeat)?.ready})}>{room.seats.find(s=>s.seat===room.viewerSeat)?.ready?"Retirar ready":"Estou pronto"}</button>
-            {room.seats.find(s=>s.seat===room.viewerSeat)?.isHost&&<button className="btn-ghost mt-3 w-full" disabled={busy||room.seats.length!==4||!room.seats.every(s=>s.ready)} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"start"})}>Iniciar com 4 jogadores</button>}
+            <button className="btn-primary mt-4 w-full" disabled={busy||room.viewerSeat==null||Boolean(room.queued)} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"ready",ready:!room.seats.find(s=>s.seat===room.viewerSeat)?.ready})}>{room.seats.find(s=>s.seat===room.viewerSeat)?.ready?"Retirar ready":"Estou pronto"}</button>
+            {roomMode==="duel"?<>{room.queued?<button className="btn-ghost mt-3 w-full" disabled={busy} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"cancel-queue"})}>Cancelar busca</button>:room.seats.find(s=>s.seat===room.viewerSeat)?.isHost&&<button className="btn-primary mt-3 w-full" disabled={busy||room.seats.length!==2||!room.seats.every(s=>s.ready)} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"queue"})}>Buscar dupla adversária</button>}</>:room.seats.find(s=>s.seat===room.viewerSeat)?.isHost&&<button className="btn-ghost mt-3 w-full" disabled={busy||room.seats.length!==4||!room.seats.every(s=>s.ready)} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"start"})}>Iniciar com 4 jogadores</button>}
             <button className="btn-ghost mt-3 w-full" disabled={busy} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"leave"})}>Sair do lobby</button>
           </>}
-          <button className="mt-5 text-xs text-slate-500 underline" onClick={()=>{setRoom(null);void loadRooms()}}>Voltar às salas</button>
+          <button className="mt-5 text-xs text-slate-500 underline" onClick={()=>{if(training)exitTraining();else{setRoom(null);void loadRooms()}}}>Voltar às salas</button>
         </aside>
       </section> : <div className="mt-7 grid gap-6 xl:grid-cols-[1fr_1fr]">
         <section className="border border-white/10 bg-white/[.025] p-5">
@@ -557,16 +669,16 @@ export default function CommanderClient(){
           <div className="mt-5 max-h-[480px] overflow-auto border border-white/10 p-3">
             <div className="grid gap-2 sm:grid-cols-2">{eligible.map(card=>{const used=countOf(deck,card.defId);return <div key={card.defId} className="flex items-center justify-between gap-2 border border-white/8 p-2 text-xs"><div><b>{card.name}</b><small className="block text-slate-500">{card.region} · possui {card.owned}</small></div><div className="flex items-center gap-2"><button disabled={!used} onClick={()=>remove(card.defId)}>-</button><span>{used}</span><button disabled={deck.length>=60||used>=Math.min(3,card.owned)} onClick={()=>add(card.defId)}>+</button></div></div>})}</div>
           </div>
-          <button className="btn-primary mt-4 w-full" disabled={!canSubmit} onClick={()=>void mutate("/api/commander",{...loadout})}>Criar sala 4P</button>
+          <button className="btn-primary mt-4 w-full" disabled={!canSubmit} onClick={()=>void mutate("/api/commander",{...loadout,mode:selectedMode})}>{selectedMode==="duel"?"Criar dupla privada":selectedMode==="archenemy"?"Criar sala Archenemy":"Criar sala 4P"}</button>
         </section>
         <section className="border border-white/10 bg-black/20 p-5">
-          <h2 className="text-xl font-black">Salas abertas</h2>
-          <div className="mt-4 flex gap-2"><input className="rf-input flex-1" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())} placeholder="Código da sala"/><button className="btn-primary" disabled={!canSubmit||joinCode.length<6} onClick={()=>void mutate(`/api/commander/${joinCode}`,{action:"join",...loadout})}>Entrar</button></div>
-          <div className="mt-5 space-y-3">{rooms.map(item=><article key={item.code} className="flex items-center justify-between border border-white/10 p-4"><div><b>Sala {item.code}</b><p className="text-xs text-slate-500">{item.seatCount}/4 jogadores</p></div><button
+          <h2 className="text-xl font-black">{selectedMode==="duel"?"Entrar na dupla":"Salas abertas"}</h2>{resumeCode&&<button className="btn-ghost mt-3 w-full" onClick={()=>void loadRoom(resumeCode)}>Retomar minha sala</button>}
+          <div className="mt-4 flex gap-2"><input className="rf-input flex-1" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())} placeholder="Código da sala"/><button className="btn-primary" disabled={!canSubmit||joinCode.length<(selectedMode==="duel"?12:6)} onClick={()=>void mutate(`/api/commander/${joinCode}`,{action:"join",...loadout})}>Entrar</button></div>
+          <div className="mt-5 space-y-3">{rooms.filter(item=>(item.mode??"normal")===selectedMode).map(item=><article key={item.code} className="flex items-center justify-between border border-white/10 p-4"><div><b>Sala {item.code}</b><p className="text-xs text-slate-500">{item.seatCount}/{selectedMode==="duel"?2:4} jogadores</p></div><button
   className="btn-ghost"
-  disabled={item.viewerJoined?false:(!canSubmit||item.seatCount>=4)}
+  disabled={item.viewerJoined?false:(!canSubmit||item.seatCount>=(selectedMode==="duel"?2:4))}
   onClick={()=>item.viewerJoined?void loadRoom(item.code):void mutate(`/api/commander/${item.code}`,{action:"join",...loadout})}
->{item.viewerJoined?"Abrir":"Entrar"}</button></article>)}{!rooms.length&&<p className="text-sm text-slate-500">Nenhuma sala Commander aguardando jogadores.</p>}</div>
+>{item.viewerJoined?"Abrir":"Entrar"}</button></article>)}{!rooms.some(item=>(item.mode??"normal")===selectedMode)&&<p className="text-sm text-slate-500">Nenhuma sala Commander aguardando jogadores.</p>}</div>
         </section>
       </div>}
     </div>

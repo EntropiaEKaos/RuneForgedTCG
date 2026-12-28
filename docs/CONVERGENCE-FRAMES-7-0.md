@@ -1,5 +1,5 @@
 # FORGED Convergence Frames 7.0
-Oito molduras vetoriais originais, inspiradas nos estudos visuais aprovados de 28/12/2026. A face compacta é desenhada para caber nos mesmos hitboxes da arena; a versão grande prioriza nome, custo, identidade regional, raridade, regras e atributos legíveis.
+Oito molduras metálicas originais extraídas como texturas transparentes dos estudos visuais aprovados de 28/12/2026, com fallback vetorial. Texturas otimizadas WebP 320×480, somente bordas/ornamentos com centro transparente; nomes, custos, regras e artes reais continuam dinâmicos. A face compacta é desenhada para caber nos mesmos hitboxes da arena; a versão grande prioriza nome, custo, identidade regional, raridade, regras e atributos legíveis.
 
 | Família | Face semântica / papel visual |
 |---|---|
@@ -17,3 +17,5 @@ As oito molduras padrão não criam tipos de motor. A identidade regional segue 
 Inspeção: hover ganha brilho imediato, preserva o tempo de abertura de 2 s já certificado; ao selecionar um alvo/atacante/carta pendente, o tooltip aparece como uma prévia que não intercepta comandos de jogo. Pressionar por 320 ms no toque ou focar no teclado abre o inspector interativo. Fechar / Escape / tocar fora não muda a seleção. O Commander usa os atributos de estado público já presentes na projeção, sem ler mão adversária. A aparência de General é apenas contextual.
 
 A promoção permanece condicionada à CI completa, evidência real 1v1 e Commander, desktop e mobile, e revisão da experiência de toque. Nenhuma migração necessária.
+
+Refinamento: o inspector manual agora mostra a própria carta em tamanho maior, com as texturas aprovadas; a prévia passiva da seleção mantém apenas a informação para não ocultar alvos.

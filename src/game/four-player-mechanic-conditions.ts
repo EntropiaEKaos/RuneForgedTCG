@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies } from "./four-player-variants";
 import type { FourPlayerBattlefieldObject } from "./four-player-battlefield";
 import { FOUR_PLAYER_SEATS, type FourPlayerSeat } from "./four-player-general";
 import type { FourPlayerMatchState } from "./four-player-match";
@@ -22,13 +23,13 @@ function liveObject(object: FourPlayerBattlefieldObject): boolean {
 
 function alliedObjects(match: FourPlayerMatchState, source: FourPlayerBattlefieldObject) {
   return (match.battlefield?.objects ?? []).filter(
-    (object) => object.controllerSeat === source.controllerSeat && liveObject(object),
+    (object) => fourPlayerAreAllies(match.variant, source.controllerSeat, object.controllerSeat) && liveObject(object),
   );
 }
 
 function livingOpponentSeats(match: FourPlayerMatchState, sourceSeat: FourPlayerSeat): FourPlayerSeat[] {
   return FOUR_PLAYER_SEATS.filter(
-    (seat) => seat !== sourceSeat && !match.seats[seat].eliminated,
+    (seat) => !fourPlayerAreAllies(match.variant, sourceSeat, seat) && !match.seats[seat].eliminated,
   );
 }
 
@@ -36,7 +37,7 @@ function nextLivingOpponent(match: FourPlayerMatchState, sourceSeat: FourPlayerS
   const start = FOUR_PLAYER_SEATS.indexOf(sourceSeat);
   for (let offset = 1; offset < FOUR_PLAYER_SEATS.length; offset += 1) {
     const seat = FOUR_PLAYER_SEATS[(start + offset) % FOUR_PLAYER_SEATS.length]!;
-    if (!match.seats[seat].eliminated) return seat;
+    if (!match.seats[seat].eliminated && !fourPlayerAreAllies(match.variant, sourceSeat, seat)) return seat;
   }
   return undefined;
 }

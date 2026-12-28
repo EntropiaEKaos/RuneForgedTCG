@@ -41,6 +41,7 @@ import {
 } from "@/game/four-player-session";
 import { settleFourPlayerTurnStart } from "@/game/four-player-turn-start";
 import { destroyedFourPlayerObjectsFromRemoval, queueFourPlayerLevelUpTriggers, queueFourPlayerTransitionTriggers } from "@/game/four-player-triggers";
+import type { FourPlayerVariantConfig } from "@/game/four-player-variants";
 import { seededShuffle } from "@/game/rng";
 import { COMMANDER_ALPHA_RULES, type CommanderSeatIndex } from "@/lib/commander-rules";
 
@@ -141,11 +142,24 @@ export async function createCommanderCombatEnvelope(
   roomVersion: number,
   rngSeed: number,
   seats: readonly CommanderCombatSeatInput[],
+  variant?: FourPlayerVariantConfig,
 ): Promise<CommanderCombatEnvelope> {
+  await ensureCustomCardsLoaded();
+  return createCommanderCombatEnvelopeFromLoadedCatalog(matchId, roomVersion, rngSeed, seats, variant);
+}
+
+// Lobby mutations preload the catalog before opening a SQL transaction, avoiding
+// pool starvation when concurrent workers wait for the lobby advisory lock.
+export function createCommanderCombatEnvelopeFromLoadedCatalog(
+  matchId: string,
+  roomVersion: number,
+  rngSeed: number,
+  seats: readonly CommanderCombatSeatInput[],
+  variant?: FourPlayerVariantConfig,
+): CommanderCombatEnvelope {
   if (!matchId) throw new Error("Commander match id is required.");
   if (!Number.isInteger(roomVersion) || roomVersion < 0) throw new Error("Commander room version must be a non-negative integer.");
   assertFourSeats(seats);
-  await ensureCustomCardsLoaded();
 
   const bySeat = [...seats].sort((a, b) => a.seat - b.seat);
   const generalSelection = Object.fromEntries(bySeat.map((entry) => [
@@ -157,7 +171,7 @@ export async function createCommanderCombatEnvelope(
     seededShuffle([...entry.deckCards], seatSeed(rngSeed, entry.seat)),
   ])) as Record<FourPlayerSeat, string[]>;
 
-  const match = createFourPlayerMatchStateFromCatalog("p1", generalSelection, 0);
+  const match = createFourPlayerMatchStateFromCatalog("p1", generalSelection, 0, variant);
   const protocol = { ...createFourPlayerProtocolState(matchId), revision: roomVersion };
   const zones = createFourPlayerCardZones(decks, COMMANDER_ALPHA_RULES.startingHand);
 
@@ -222,6 +236,12 @@ export function projectCommanderCombatState(
     phase: envelope.match.phase,
     status: envelope.match.status,
     winnerSeat: envelope.match.winner ? commanderSeatIndex(envelope.match.winner) : null,
+    mode: envelope.match.variant?.mode ?? "normal",
+    archenemySeat: envelope.match.variant?.mode === "archenemy" ? commanderSeatIndex(envelope.match.variant.archenemySeat) : null,
+    winningSeats: envelope.match.winningSeats?.map(commanderSeatIndex) ?? null,
+    teamBySeat: FOUR_PLAYER_SEATS.map((seat,index) =>
+      envelope.match.variant?.mode === "duel" ? index%2 :
+      envelope.match.variant?.mode === "archenemy" ? (seat === envelope.match.variant.archenemySeat ? 0 : 1) : index),
     abilities: fourPlayerActivatedAbilityOptions(envelope.match, envelope.zones, viewer),
     stack: envelope.match.resolution.stack.items.map((item) => {
       const payload = item.payload && typeof item.payload === "object" && !Array.isArray(item.payload)

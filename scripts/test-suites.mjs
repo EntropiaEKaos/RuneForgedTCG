@@ -150,6 +150,7 @@ export const behavioralTests = [
   "src/game/four-player-general-zone.test.ts",
   "src/game/four-player-general.test.ts",
   "src/game/four-player-match.integration.test.ts",
+  "src/game/four-player-variants.test.ts",
   "src/game/four-player-mana-progression.test.ts",
   "src/game/four-player-phase-machine.test.ts",
   "src/game/four-player-priority-manager.test.ts",
@@ -174,6 +175,7 @@ export const behavioralTests = [
   "src/lib/commander-activated-abilities.test.ts",
   "src/lib/commander-client-resync.test.ts",
   "src/lib/commander-combat.test.ts",
+  "src/lib/commander-training.test.ts",
 ];
 export const sourceContractTests = [
   "src/lib/api-contract-regression.test.ts",

@@ -1,3 +1,4 @@
+import { fourPlayerVariantStartingLife } from "./four-player-variants";
 import {
   applyFourPlayerBattlefieldDamage,
   createFourPlayerBattlefieldState,
@@ -14,7 +15,6 @@ import type { FourPlayerEffectZoneAction } from "./four-player-effect-resolution
 import { moveGeneralFromBattlefield } from "./four-player-general-zone";
 import {
   FOUR_PLAYER_POISON_LETHAL,
-  FOUR_PLAYER_STARTING_LIFE,
   addFourPlayerProgress,
   eliminateFourPlayerMatchSeat,
   type FourPlayerMatchState,
@@ -266,7 +266,7 @@ function applySeatTotals(
     const hurt = damage[seat] ?? 0;
     const healed = healing[seat] ?? 0;
     const poisonAdded = poison[seat] ?? 0;
-    const life = Math.min(FOUR_PLAYER_STARTING_LIFE, Math.max(0, current.life - hurt) + healed);
+    const life = Math.min(fourPlayerVariantStartingLife(match.variant, seat), Math.max(0, current.life - hurt) + healed);
     const ledger = { ...current.generalDamageReceived };
     for (const [source, amount] of Object.entries(generalDamage[seat] ?? {})) {
       if (!amount) continue;

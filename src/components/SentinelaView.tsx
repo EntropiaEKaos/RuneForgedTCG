@@ -36,7 +36,7 @@ export default function SentinelaView({ instance, state, size = "md", onActivate
     <Tooltip
       content={(
         <div className="space-y-2">
-          <CardInfo defId={instance.defId} sentinela={instance} state={state} />
+          <CardInfo preview defId={instance.defId} sentinela={instance} state={state} />
           <ActivatedAbilityIntelligence
             definition={def}
             state={state}

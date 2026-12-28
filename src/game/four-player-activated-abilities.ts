@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies } from "./four-player-variants";
 import type { ActivatedAbility, ReactionActivatedAbility } from "./activated-ability-types";
 import {
   createFourPlayerBattlefieldState,
@@ -344,7 +345,7 @@ function validateTiming(
   }
 
   if (!pending) throw new Error("4P reaction activated abilities require an open stack.");
-  if (pending.controller === actor) throw new Error("4P reaction activated abilities require an opposing pending action.");
+  if (fourPlayerAreAllies(match.variant, actor, pending.controller)) throw new Error("4P reaction activated abilities require an opposing pending action.");
   const reaction = descriptor.ability as ReactionActivatedAbility;
   if (!Array.isArray(reaction.respondsTo) || reaction.respondsTo.length === 0 || new Set(reaction.respondsTo).size !== reaction.respondsTo.length) {
     throw new Error("4P reaction ability respondsTo contract is invalid.");
@@ -588,7 +589,7 @@ export function resolveFourPlayerActivatedAbility(
     const targetId = String(payload.stackTargetId || "").trim();
     if (!targetId) throw new Error("Resolved 4P negate ability is missing stackTargetId.");
     const target = findFourPlayerStackItem(match.resolution.stack, targetId);
-    if (!target || fourPlayerStackActionKind(target) !== "spell" || fourPlayerStackItemIsUncounterable(target)) {
+    if (!target || (match.variant && fourPlayerAreAllies(match.variant, item.controller, target.controller)) || fourPlayerStackActionKind(target) !== "spell" || fourPlayerStackItemIsUncounterable(target)) {
       return { match, destroyed: [], draws: {}, countered: [] };
     }
     const removed = removeFourPlayerStackItemById(match.resolution.stack, targetId);
@@ -635,7 +636,7 @@ function hasLegalOptionTarget(
     return true;
   }
   if (isOpponentPlayerEffect(effect)) {
-    return Object.values(match.seats).some((seat) => !seat.eliminated && seat.seat !== actor);
+    return Object.values(match.seats).some((seat) => !seat.eliminated && !fourPlayerAreAllies(match.variant, actor, seat.seat));
   }
   if (GRAVEYARD_TARGETS.has(effect.target)) {
     for (const seat of Object.keys(zones) as FourPlayerSeat[]) {
