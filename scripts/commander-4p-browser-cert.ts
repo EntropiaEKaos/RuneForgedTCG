@@ -408,6 +408,18 @@ async function certifyNotebookTable(browser:Browser,manifest:any[]){
   assert.ok(mobile.tableWidth>mobile.clientWidth&&mobile.scrollLeft>0,"mobile camera must pan within the table");
   assert.ok(mobile.ownHandLeft<mobile.boardRight&&mobile.ownHandRight>mobile.boardLeft,"mobile camera must frame own hand");
   await capture(browser,`commander-${browser.label}-mobile.png`,`Commander ${browser.label} mobile own field navigation`,manifest);
+  if (browser.label==="p1") {
+    const point=await evaluate<any>(browser.cdp,`(()=>{const candidates=[...document.querySelectorAll('[data-commander-own-hand] .commander-card-inspect')];for(const e of candidates){const r=e.getBoundingClientRect();const x=Math.min(innerWidth-8,Math.max(8,r.left+r.width/2)),y=Math.min(innerHeight-8,Math.max(8,r.top+r.height/2));const hit=document.elementFromPoint(x,y);if(e.contains(hit))return {x,y};}return null;})()`);
+    assert.ok(point,"mobile own hand must expose a touch target");
+    await browser.cdp.call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
+    await sleep(450);
+    await browser.cdp.call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    const tip=await waitUntil(()=>evaluate<any>(browser.cdp,`(()=>{const p=document.querySelector('[data-tooltip-panel="true"][role="dialog"]'),c=p?.querySelector('[data-card-inspector-preview] .card-shell');if(!p||!c)return null;const r=p.getBoundingClientRect();const cr=c.getBoundingClientRect(),bottom=c.querySelector('.card-bottom')?.getBoundingClientRect();return {fits:r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,texture:getComputedStyle(c.querySelector('.convergence-frame-vector')).backgroundImage,preview:cr.width,bottomFits:Boolean(bottom&&bottom.bottom<=cr.bottom&&bottom.left>=cr.left&&bottom.right<=cr.right)}})()`),"mobile long press framed inspector",4000);
+    assert.ok(tip.fits&&tip.preview>=100&&tip.texture.includes(".webp")&&tip.bottomFits,"mobile tooltip must reveal a real framed preview without clipping its badges");
+    await capture(browser,"commander-p1-mobile-framed-tooltip.png","Real touch long press expanded card frame",manifest);
+    await browser.cdp.call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+    await browser.cdp.call("Input.dispatchKeyEvent",{type:"keyUp",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+  }
   manifest.push({mobile:browser.label,...mobile});
   await browser.cdp.call("Emulation.setTouchEmulationEnabled",{enabled:false});
   await browser.cdp.call("Emulation.setDeviceMetricsOverride",viewport);

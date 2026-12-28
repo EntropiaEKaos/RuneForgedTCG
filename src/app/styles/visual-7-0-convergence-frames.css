@@ -99,3 +99,29 @@
  .convergence-inspection-card-preview {flex:none;align-self:center;}
  .card-inspection-heading {width:100%;}
 }
+
+/* Inspectors should never hide a combat badge or spell speed in a narrow
+   touchscreen preview. Full flavor, role and rules remain adjacent in CardInfo. */
+.convergence-inspection-card-preview .card-shell.card-atelier[data-card-size="lg"] .card-role,
+.convergence-inspection-card-preview .card-shell.card-atelier[data-card-size="lg"] .card-mastery {
+  display:none!important;
+}
+@media(max-width:420px) {
+  .convergence-inspection-card-preview {flex-basis:108px;}
+  .convergence-inspection-card-preview .convergence-inspection-card[data-card-size="lg"] {width:108px!important;height:162px!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-inner {padding:5% 7% 7%!important;gap:1px!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-topline {min-height:18px!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-cost {width:21px!important;min-width:21px!important;height:21px!important;flex-basis:21px!important;font-size:11px!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-nameplate {padding:2px 3px!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-name-line p {font-size:9px!important;line-height:1.1!important;-webkit-line-clamp:2!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-type {font-size:6.5px!important;line-height:1.05!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-textbox {padding:2px 3px!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-textbox p:first-child {font-size:7.5px!important;line-height:1.1!important;-webkit-line-clamp:2!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-textbox p:not(:first-child) {display:none!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-bottom {min-height:17px!important;margin:0!important;padding:1px 0!important;}
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-speed,
+  .convergence-inspection-card-preview .card-shell.card-atelier .card-atelier-stat {font-size:7px!important;padding:2px 3px!important;}
+}
+@media(max-width:340px) {
+  .convergence-inspection-card-preview {flex:none;}
+}
