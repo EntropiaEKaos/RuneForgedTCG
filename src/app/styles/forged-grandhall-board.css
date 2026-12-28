@@ -1,0 +1,342 @@
+/* FORGED Grand Hall — original engraved fantasy table, material and UI skin.
+   Existing card hit targets, responsive geometry, game logic and phase selectors
+   remain authoritative. Decorative layers never intercept player input. */
+.tcg-arena[data-board-skin="grandhall"] {
+  --grandhall-metal: #c8a66c;
+  --grandhall-text: #f5e9ca;
+  --grandhall-side: 105, 210, 223;
+  --grandhall-phase: 105, 210, 223;
+  background: #10171c !important;
+  background-image: linear-gradient(180deg, rgba(5,9,15,.18), rgba(5,9,15,.38)), url("/art/ui/forged-grandhall-board.svg") !important;
+  background-position: center, center !important;
+  background-size: cover, 100% 100% !important;
+  box-shadow: inset 0 0 0 2px #271f18, inset 0 0 0 4px #967242 !important;
+  border-color: #6c5438;
+}
+.tcg-arena[data-board-skin="grandhall"][data-match-phase="combat"] { --grandhall-phase: 240, 139, 101; }
+.tcg-arena[data-board-skin="grandhall"][data-match-phase="response"] { --grandhall-phase: 205, 169, 246; }
+.tcg-arena[data-board-skin="grandhall"][data-match-phase="opponent"] { --grandhall-phase: 190, 181, 169; }
+.tcg-arena[data-board-skin="grandhall"][data-match-phase="gameover"] { --grandhall-phase: 224, 191, 115; }
+
+/* The legacy WebGL presentation is now transparent particles over the static
+   table. All cards and overlays retain their original React z-index hierarchy. */
+.tcg-arena[data-board-skin="grandhall"] .forged-phaser-war-table {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: 0;
+  pointer-events: none !important;
+  opacity: .64 !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .forged-phaser-war-table canvas { pointer-events: none !important; }
+.tcg-arena[data-board-skin="grandhall"] > .arena-identity {
+  opacity: .75;
+}
+.tcg-arena[data-board-skin="grandhall"] > .arena-identity::before {
+  background: radial-gradient(ellipse at 50% 48%, rgba(var(--arena-accent, 197, 160, 96), .09), transparent 44%);
+  opacity: .66;
+}
+.tcg-arena[data-board-skin="grandhall"] > .arena-identity::after,
+.tcg-arena[data-board-skin="grandhall"] .arena-scanlines {
+  display: none;
+}
+.tcg-arena[data-board-skin="grandhall"] .arena-backdrop {
+  opacity: .15 !important;
+  mask-image: radial-gradient(ellipse at 50% 7%, black, transparent 50%);
+}
+.tcg-arena[data-board-skin="grandhall"] .arena-crest {
+  opacity: .86;
+  color: #ead4aa;
+}
+.tcg-arena[data-board-skin="grandhall"] > .mx-auto {
+  box-shadow: inset 0 0 0 1px rgba(227,193,131,.12), inset 0 0 70px rgba(0,0,0,.24);
+}
+
+/* Engraved command rail; higher contrast without expanding short-screen HUD. */
+.tcg-arena[data-board-skin="grandhall"] .tcg-match-header,
+.tcg-arena[data-board-skin="grandhall"] .match-command-rail {
+  background: linear-gradient(180deg,#252b31,#10171c 46%,#0d1419) !important;
+  border-color: rgba(222,180,109,.44) !important;
+  box-shadow: inset 0 1px rgba(254,225,170,.13), inset 0 -2px rgba(0,0,0,.36), 0 2px 9px rgba(0,0,0,.36) !important;
+  backdrop-filter: none !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-match-brand {
+  color: #f1e5bf;
+  letter-spacing: .11em;
+  font-family: var(--font-display), Georgia, serif;
+  text-shadow: 0 1px 2px #000, 0 0 15px rgba(219,173,99,.24);
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-match-brand b { color: #ddb475; }
+.tcg-arena[data-board-skin="grandhall"] .tcg-round-pill,
+.tcg-arena[data-board-skin="grandhall"] .tcg-match-status {
+  border: 1px solid rgba(203,170,114,.38);
+  color: #eedbbc;
+  background: linear-gradient(180deg,#28231d,#12171b);
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px rgba(255,231,186,.08);
+}
+.tcg-arena[data-board-skin="grandhall"] .match-phase-track span { opacity: .74; color: #d5d9d9; }
+.tcg-arena[data-board-skin="grandhall"] .match-phase-track span[aria-current="step"] {
+  color: #f5f3e6;
+  border-color: rgba(var(--grandhall-phase),.65);
+  background: linear-gradient(180deg,rgba(var(--grandhall-phase),.22),rgba(var(--grandhall-phase),.09));
+  box-shadow: inset 0 0 12px rgba(var(--grandhall-phase),.08);
+  opacity: 1;
+}
+.tcg-arena[data-board-skin="grandhall"] .board-status-strip {
+  color: #eadabd;
+  border-color: rgba(210,178,112,.26);
+  background: rgba(16,24,29,.9);
+}
+.tcg-arena[data-board-skin="grandhall"] .board-status-strip small { color: #c6ac78; }
+
+/* Player plates. Distinct red/teal affiliation is independent of deck color. */
+.tcg-arena[data-board-skin="grandhall"] .tcg-playerbar,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-playerbar {
+  --grandhall-side: 105, 210, 223;
+  background: linear-gradient(90deg,rgba(var(--grandhall-side),.14),transparent 33%,transparent 75%,rgba(var(--grandhall-side),.12)),linear-gradient(180deg,#1f282d,#10171c) !important;
+  border-color: rgba(var(--grandhall-side),.50) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.10), inset 3px 0 rgb(var(--grandhall-side)), 0 4px 15px rgba(0,0,0,.42) !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-playerbar-top,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-playerbar-top {
+  --grandhall-side: 232, 135, 126;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-playerbar-active {
+  border-color: #dcb871 !important;
+  box-shadow: inset 0 1px rgba(255,245,205,.24), inset 3px 0 rgb(var(--grandhall-side)), inset 0 -2px #dcb871, 0 3px 18px rgba(204,158,74,.18) !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-playerbar .text-slate-500 { color: #b6bfbc; }
+.tcg-arena[data-board-skin="grandhall"] .tcg-avatar {
+  background: radial-gradient(circle at 50% 35%,rgba(var(--grandhall-side),.36),rgba(12,18,23,.96) 63%);
+  border: 1px solid rgba(var(--grandhall-side),.72);
+  color: rgb(var(--grandhall-side));
+  box-shadow: inset 0 0 0 2px #141719,0 0 14px rgba(var(--grandhall-side),.15);
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-token,
+.tcg-arena[data-board-skin="grandhall"] .tcg-turn-badge {
+  background: linear-gradient(180deg,#f3d69b,#b58b4c);
+  color: #20170c;
+  border-color: #ffe7ab;
+}
+.tcg-arena[data-board-skin="grandhall"] :is(.tcg-mana-panel,.tcg-nexus) {
+  border: 1px solid rgba(var(--grandhall-side),.32);
+  background: linear-gradient(155deg,rgba(9,16,21,.95),#19292e);
+  box-shadow: inset 0 1px rgba(255,255,255,.07), inset 0 0 12px rgba(0,0,0,.4);
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-nexus-danger {
+  border-color: #f88b7d;
+  background: linear-gradient(160deg,#5b242f,#23121e);
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-nexus-gem { filter: drop-shadow(0 0 7px rgba(var(--grandhall-side),.36)); }
+.tcg-arena[data-board-skin="grandhall"] .tcg-nexus-value {
+  color: rgb(var(--grandhall-side));
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-nexus-danger .tcg-nexus-value { color: #ffe4d5; }
+.tcg-arena[data-board-skin="grandhall"] :is(.tcg-nexus-label,.tcg-mana-label,.tcg-spell-mana) { color: #d7e0e1; }
+.tcg-arena[data-board-skin="grandhall"] .tcg-divider {
+  background: linear-gradient(90deg,transparent,#b1864a,#e4c78e,#b1864a,transparent);
+  opacity: .82;
+}
+
+/* Each field is a recessed dark stone panel, not glass or a row of fake slots.
+   Existing cards continue to determine field height; no sizing or z changes. */
+.tcg-arena[data-board-skin="grandhall"] .tcg-row,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-row {
+  --grandhall-side: 105,210,223;
+  background: radial-gradient(ellipse at 50% 50%,rgba(var(--grandhall-side),.13),transparent 65%),linear-gradient(90deg,rgba(7,13,16,.87),rgba(17,25,28,.71) 16%,rgba(21,30,31,.69) 84%,rgba(7,13,16,.87)) !important;
+  border-block: 1px solid rgba(var(--grandhall-side),.48) !important;
+  box-shadow: inset 0 0 0 1px #151719,inset 0 1px rgba(240,211,152,.18),inset 0 -2px rgba(0,0,0,.55),inset 0 0 24px rgba(0,0,0,.28) !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-row-ai,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-row-ai { --grandhall-side: 232,135,126; }
+.tcg-arena[data-board-skin="grandhall"] .tcg-row-label,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-row-label {
+  border: 1px solid rgba(var(--grandhall-side),.55) !important;
+  color: rgb(var(--grandhall-side)) !important;
+  background: #111a1e !important;
+  border-radius: 4px;
+  text-shadow: 0 1px 1px #000;
+  letter-spacing: .10em;
+  font-weight: 900;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-row-label::before { color: rgb(var(--grandhall-side)); }
+.tcg-arena[data-board-skin="grandhall"] .tcg-row > .grandhall-empty {
+  color: #bfc5bc;
+  font-style: normal;
+  font-weight: 650;
+  text-shadow: 0 1px 4px #000;
+}
+
+/* Altar is the one shared action lane, keyed to authoritative phase. */
+.tcg-arena[data-board-skin="grandhall"] .grandhall-conflict,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .grandhall-conflict {
+  border-color: rgba(var(--grandhall-phase),.46) !important;
+  background: radial-gradient(ellipse at 50% 45%,rgba(var(--grandhall-phase),.13),transparent 63%),linear-gradient(180deg,rgba(11,18,20,.50),rgba(8,12,16,.72)) !important;
+  box-shadow: inset 0 1px rgba(var(--grandhall-phase),.13),inset 0 -1px rgba(0,0,0,.45) !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .grandhall-conflict > .mb-2 {
+  position: relative;
+  color: #f1e3c6;
+}
+.tcg-arena[data-board-skin="grandhall"] .grandhall-conflict > .mb-2 > p {
+  color: #f8e6bd;
+  text-shadow: 0 1px 4px #000;
+}
+.tcg-arena[data-board-skin="grandhall"] .match-last-action {
+  background: linear-gradient(90deg,#0d171cE8,#16212aE8);
+  border-color: rgba(224,191,124,.27);
+  color: #e5e7df;
+}
+.tcg-arena[data-board-skin="grandhall"] .match-last-action > span { color: #d0b67e; }
+.tcg-arena[data-board-skin="grandhall"] .match-last-action > p { color: #eef0e8; }
+.tcg-arena[data-board-skin="grandhall"] .combat-lanes {
+  position: relative;
+}
+.tcg-arena[data-board-skin="grandhall"] .targeting-hud,
+.tcg-arena[data-board-skin="grandhall"] .reaction-stack {
+  background: linear-gradient(145deg,#302a3f,#111825 56%,#141b23) !important;
+  border-color: rgba(var(--grandhall-phase),.66) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.09),0 0 0 2px rgba(7,9,13,.65),0 12px 38px rgba(0,0,0,.60) !important;
+  backdrop-filter: none !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .reaction-stack-heading h3 { color: #f8eaff; }
+
+/* True buttons look machined; keyboard and touch affordances remain intact. */
+.tcg-arena[data-board-skin="grandhall"] .tcg-actions,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-actions {
+  background: linear-gradient(180deg,#263137,#101a20 58%,#111719) !important;
+  border-color: rgba(217,180,110,.62) !important;
+  box-shadow: inset 0 1px rgba(255,232,182,.20),0 -4px 20px rgba(0,0,0,.38) !important;
+}
+.tcg-arena[data-board-skin="grandhall"] .btn-primary:not(:disabled) {
+  background: linear-gradient(180deg,#f7dba1,#bd914e 55%,#ad7c39) !important;
+  color: #1e1711;
+  border: 1px solid #eed39a;
+  text-shadow: 0 1px rgba(255,255,255,.14);
+  box-shadow: inset 0 1px rgba(255,255,255,.25),0 3px 12px #0008;
+}
+.tcg-arena[data-board-skin="grandhall"] .btn-attack:not(:disabled) {
+  background: linear-gradient(180deg,#a94a36,#752c26 65%,#5a1b1a) !important;
+  border: 1px solid #d7896e;
+  color: #fff3dc;
+}
+.tcg-arena[data-board-skin="grandhall"] .btn-ghost:not(:disabled) {
+  background: linear-gradient(180deg,#233139,#151d25) !important;
+  border-color: #9b8865;
+  color: #f2e6cd;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-hand {
+  background: linear-gradient(180deg,rgba(8,13,16,.16),rgba(8,13,16,.83));
+}
+.tcg-arena[data-board-skin="grandhall"] .mobile-hand-toggle {
+  background: linear-gradient(180deg,#2c353a,#121c23);
+  color: #f5e5c3;
+  border-color: #ad915c;
+}
+.tcg-arena[data-board-skin="grandhall"] .tcg-log {
+  color: #e1ddd2;
+  background: #111b21;
+  border-color: rgba(205,173,111,.24);
+}
+
+/* The same table material carries into Commander with a region for every seat.
+   Width follows its grid slot, not the narrow mobile viewport. Existing camera
+   scroll/zoom and targeting overlays still drive the whole projected board. */
+[data-commander-battlefield][data-board-skin="grandhall"] {
+  background: #131a1e url("/art/ui/forged-grandhall-board.svg") center / cover no-repeat;
+  border: 1px solid #a88b53;
+  box-shadow: inset 0 0 0 3px #15181a,inset 0 0 0 4px #7e6644,inset 0 0 45px #05080c99;
+  scrollbar-color: #977b4b #111a1f;
+}
+[data-board-skin="grandhall"] .grandhall-commander-decor {
+  background: radial-gradient(ellipse,rgba(201,161,83,.12),transparent 48%) !important;
+}
+[data-board-skin="grandhall"] .grandhall-seat-slot {
+  width: 100%;
+  min-width: 0;
+  max-width: 460px;
+}
+[data-board-skin="grandhall"] [data-commander-seat] {
+  --seat-color: 223, 149, 132;
+  width: 100%;
+  max-width: 460px;
+  border-color: rgba(var(--seat-color),.54);
+  background: linear-gradient(145deg,rgba(var(--seat-color),.12),transparent 34%),linear-gradient(180deg,#243139,#10181e 54%,#1a2428) !important;
+  box-shadow: inset 0 1px rgba(255,239,205,.16),inset 0 0 0 2px #10171b,0 8px 22px #0009;
+  backdrop-filter: none;
+  color: #f1e8d4;
+}
+[data-board-skin="grandhall"] [data-commander-position="left"] { --seat-color: 187,178,241; }
+[data-board-skin="grandhall"] [data-commander-position="right"] { --seat-color: 224,194,123; }
+[data-board-skin="grandhall"] [data-commander-position="bottom"] { --seat-color: 105,210,223; }
+[data-board-skin="grandhall"] [data-commander-seat][data-seat-priority="true"] {
+  border-color: #f3d393;
+  box-shadow: inset 0 1px #fff3c84d,inset 0 0 0 2px #171a1d,0 0 0 1px #d5b16b7d,0 0 26px #dab3574f;
+}
+[data-board-skin="grandhall"] [data-commander-seat][data-seat-active="true"] { border-left: 3px solid rgb(var(--seat-color)); }
+[data-board-skin="grandhall"] .grandhall-seat-row {
+  border-color: rgba(var(--seat-color),.32);
+  background: linear-gradient(180deg,#131c22,#0d1419);
+  box-shadow: inset 0 1px #ffffff0d,inset 0 0 20px #0006;
+}
+[data-board-skin="grandhall"] .grandhall-seat-row > span { color: #b9beb4; }
+[data-board-skin="grandhall"] .grandhall-seat-title {
+  color: #f6e9cd;
+  font-size: 12px;
+  font-weight: 900;
+}
+[data-board-skin="grandhall"] .grandhall-seat-resources {
+  font-variant-numeric: tabular-nums;
+}
+[data-board-skin="grandhall"] .grandhall-seat-resources > * { border-color: rgba(var(--seat-color),.38); }
+[data-board-skin="grandhall"] .grandhall-seat-counts { color: #c5c7bd; }
+[data-board-skin="grandhall"] [data-commander-stack-depth] {
+  border-color: #c9a76b9c;
+  background: radial-gradient(ellipse at 50% 45%,#46405a,#17212b 51%,#10171c 86%) !important;
+  box-shadow: 0 0 0 2px #201a14,inset 0 0 0 3px #11191e,inset 0 0 0 4px #9e835866,0 0 28px #d7b77830;
+}
+[data-board-skin="grandhall"] [data-commander-camera-controls] {
+  border-color: #cba66e88;
+  background: linear-gradient(180deg,#26353e,#121c23) !important;
+  border-radius: 10px;
+}
+[data-board-skin="grandhall"] [data-commander-camera-controls] button {
+  color: #efe0be;
+  min-height: 32px;
+  padding-inline: 10px;
+  font-size: 10px;
+}
+[data-board-skin="grandhall"] [data-commander-camera-controls] button[aria-pressed="true"] {
+  color: #1d1913;
+  background: linear-gradient(#f0d7a0,#c29a59);
+}
+[data-board-skin="grandhall"] [data-commander-camera-controls] button:focus-visible {
+  outline: 2px solid #f2c97f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .tcg-arena[data-board-skin="grandhall"] {
+    background-size: cover, cover !important;
+    box-shadow: inset 0 0 0 1px #9b7d4e;
+  }
+  .tcg-arena[data-board-skin="grandhall"] .forged-phaser-war-table { display: none; }
+  .tcg-arena[data-board-skin="grandhall"] .tcg-row-label { letter-spacing: .04em; }
+  .tcg-arena[data-board-skin="grandhall"] .arena-crest { opacity: .48; }
+  [data-commander-battlefield][data-board-skin="grandhall"] [data-commander-camera-controls] {
+    max-width: min(365px,calc(100vw - 54px));
+  }
+  [data-board-skin="grandhall"] [data-commander-camera-controls] button {
+    min-height: 36px;
+    font-size: 10px;
+    padding-inline: 8px;
+  }
+}
+.tcg-arena[data-board-skin="grandhall"][data-performance="low"] .forged-phaser-war-table,
+.tcg-arena[data-board-skin="grandhall"][data-fx="reduced"] .forged-phaser-war-table { display: none; }
+@media (prefers-reduced-motion:reduce) {
+  .tcg-arena[data-board-skin="grandhall"] .forged-phaser-war-table { display: none; }
+}

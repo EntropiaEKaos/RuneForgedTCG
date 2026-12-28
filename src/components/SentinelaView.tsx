@@ -51,7 +51,7 @@ export default function SentinelaView({ instance, state, size = "md", onActivate
     >
       <div
         data-sentinela-id={instance.instanceId}
-        className={`tcg-sentinel relative flex flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-br p-2 text-left ${dims} ${style.grad} ${style.border}`}
+        className={`tcg-sentinel card-atelier-sentinel relative flex flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-br p-2 text-left ${dims} ${style.grad} ${style.border}`}
       >
         <div className="tcg-sentinel-art absolute inset-0" style={artUrl ? { backgroundImage: `url(${artUrl})` } : undefined} />
         <div className="tcg-sentinel-vignette absolute inset-0" />

@@ -93,6 +93,7 @@ export const behavioralTests = [
   "src/game/vanilla-floor-convergence-1-9.test.ts",
   "src/game/vanilla-1-11-florestia-carddef.test.ts",
   "src/lib/admin-multiuser.test.ts",
+  "src/lib/admin-player-form-regression.test.ts",
   "src/lib/alpha-onboarding.test.ts",
   "src/lib/brawl-rule-authority.test.ts",
   "src/lib/brawl-contract-assistant.test.ts",

@@ -14,6 +14,8 @@ import CollectionSymbolMark from "./CollectionSymbolMark";
 import { useCatalogRevision } from "./CatalogContext";
 import { cardRegions, identityForRegions, REGION_IDENTITY_STYLE, regionalRuleText } from "@/game/region-identity";
 import { cardRulesDescription } from "@/game/reaction-presentation";
+import { cardFaceIdentity } from "./card-face-presentation";
+import "@/app/styles/visual-6-0-card-atelier.css";
 
 export const REGION_STYLE: Record<Region, { grad: string; border: string; text: string; ring: string; label: string; aura: string; sigil: string; art: string }> = {
   Emberhold: { grad: "from-orange-500 via-red-700 to-slate-950", border: "border-orange-300/80", text: "text-orange-100", ring: "ring-orange-300", label: "Emberhold", aura: "card-aura-ember", sigil: "🔥", art: "/art/regions/emberhold.svg" },
@@ -76,10 +78,12 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
   const artAssignment = getCardArt(def.defId);
   const primaryArtUrl = artAssignment?.url || def.art || configuredFallbackArt || null;
   const artSource = appearance.artUrl ? "cosmetic" : artAssignment?.url ? "editorial" : def.art ? "definition" : configuredFallbackArt ? "configured-fallback" : "regional-fallback";
-  const artBackground = primaryArtUrl && primaryArtUrl !== style.art
+  const artBackground = appearance.artUrl
+    ? `${cssBackgroundUrl(appearance.artUrl)}, ${cssBackgroundUrl(style.art)}`
+    : primaryArtUrl && primaryArtUrl !== style.art
     ? `${cssBackgroundUrl(primaryArtUrl)}, ${cssBackgroundUrl(style.art)}`
     : cssBackgroundUrl(style.art);
-  const artCrop = artAssignment?.crop;
+  const artCrop = appearance.artCrop ?? artAssignment?.crop;
   const semanticType = certifiedSemanticCardType(def);
   const regions = cardRegions(def);
   const identity = identityForRegions(regions);
@@ -94,6 +98,7 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
   const damaged = unit && health !== undefined && maxHealth !== undefined && health < maxHealth;
   const isChamp = Boolean(def.isChampion || unit?.isChampion);
   const leveled = Boolean(unit?.leveled);
+  const face = cardFaceIdentity(def, isChamp);
   const prog = state && unit ? championProgressView(state, unit) : null;
   const rarity = isChamp ? "card-rarity-champion" : def.type === "Equipment" ? "card-rarity-equipment" : def.type === "Enchantment" || def.type === "Artifact" ? "card-rarity-relic" : "";
   // Antes deste ponto: só Campeão/Equipamento/Relíquia tinham QUALQUER
@@ -108,6 +113,8 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
   return (
     <button type="button" onClick={onClick} disabled={!onClick} aria-label={appearance.variantId === "standard" ? def.name : `${def.name} — ${appearance.name}`}
       aria-pressed={selected || undefined}
+      data-card-atelier={face.key}
+      data-card-size={size}
       data-card-region={def.region.toLowerCase()}
       data-card-region-count={regions.length}
       data-card-identity={identity.key}
@@ -125,16 +132,17 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
       data-card-frame={appearance.frameId}
       data-card-finish={appearance.finish}
       data-card-cosmetic-kind={appearance.kind}
-      className={["card-shell relative flex flex-col overflow-hidden rounded-xl border-2 text-left", dims, style.border, style.aura, rarity, rarityTier, ...cosmeticClasses, className ?? "", onClick ? "cursor-pointer card-interactive" : "cursor-default", selected ? `ring-4 ${style.ring} -translate-y-2` : "", targetable ? "ring-4 ring-yellow-300 card-targetable" : "", attacking ? "ring-4 ring-red-400 card-attacking" : "", dimmed ? "opacity-40 grayscale-[0.5]" : "", leveled ? "card-leveled" : ""].join(" ")}
+      className={["card-shell card-atelier relative flex flex-col overflow-hidden rounded-xl border-2 text-left", dims, style.border, style.aura, rarity, rarityTier, ...cosmeticClasses, className ?? "", onClick ? "cursor-pointer card-interactive" : "cursor-default", selected ? `ring-4 ${style.ring} -translate-y-2` : "", targetable ? "ring-4 ring-yellow-300 card-targetable" : "", attacking ? "ring-4 ring-red-400 card-attacking" : "", dimmed ? "opacity-40 grayscale-[0.5]" : "", leveled ? "card-leveled" : ""].join(" ")}
     >
       <div className="card-art absolute inset-0 bg-cover bg-center" style={{ backgroundImage: artBackground, backgroundPosition: artCrop ? `${Math.max(0, Math.min(1, Number(artCrop.x ?? .5))) * 100}% ${Math.max(0, Math.min(1, Number(artCrop.y ?? .5))) * 100}%` : undefined, backgroundSize: artCrop && Number(artCrop.scale) > 1 ? `${Math.min(250, Math.max(100, Number(artCrop.scale) * 100))}%` : undefined }}>
-        {artSource !== "editorial" && artSource !== "definition" && artSource !== "cosmetic" && <div className="card-art-fallback"><i /><span>{def.emoji}</span><b>{style.sigil}</b></div>}
+        {artSource !== "editorial" && artSource !== "definition" && artSource !== "cosmetic" && <div className="card-art-fallback card-atelier-placeholder" aria-hidden="true"><i /><span>{face.symbol}</span><b>{style.sigil}</b></div>}
       </div>
       {appearance.animationUrl && <video className="card-cosmetic-video absolute inset-0 h-full w-full object-cover" src={appearance.animationUrl} autoPlay loop muted playsInline aria-hidden="true" />}
       {regions.length > 1 && <div className="card-region-spectrum" style={{ background: spectrum }} aria-hidden="true" />}
       <div className="card-vignette absolute inset-0" />
       <div className="card-sheen absolute inset-0" />
       <div className="card-frame-ornament" aria-hidden="true"><i /><i /><i /><i /></div>
+      <div className="card-atelier-etch" aria-hidden="true" />
       <div className="card-inner relative z-10 flex h-full flex-col p-1.5">
         <div className="card-topline">
           <div className={["card-cost", costOverride !== undefined && costOverride < def.cost ? "card-cost-reduced" : ""].join(" ")}>{costOverride ?? def.cost}</div>
@@ -144,9 +152,9 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
         </div>
 
         <div className="card-nameplate">
-          <div className="card-name-line"><span className="card-name-gem">◆</span><p className="truncate font-black leading-tight text-white drop-shadow-lg">{def.name}</p></div>
-          {presentation === "classic" && size !== "sm" && <p className="card-type">{semanticCardTypeLabel(def)}{def.race ? ` · ${def.race}` : ""}<span>{rarityLabel}</span></p>}
-          {presentation === "classic" && size !== "sm" && <span className={`card-role card-role-${role.id}`} title="Função estratégica da carta"><i>{role.icon}</i>{role.label}</span>}
+          <div className="card-name-line"><span className="card-name-gem" aria-hidden="true">{face.symbol}</span><p className="truncate font-black leading-tight text-white drop-shadow-lg" title={def.name}>{def.name}</p></div>
+          <p className="card-type" title={`${semanticCardTypeLabel(def)}${def.race ? ` · ${def.race}` : ""} · ${rarityLabel}`}><b>{face.symbol} {face.name}</b><span className="card-rarity-pips" aria-label={rarityLabel}>{"◆".repeat(rarityPresentation.attributes["data-card-rarity-rank"] + 1)}</span></p>
+          {presentation === "classic" && size !== "sm" && <span className={`card-role card-role-${role.id}`} title={`Função estratégica da carta · ${rarityLabel}${def.race ? ` · ${def.race}` : ""}`}><i>{role.icon}</i>{role.label}</span>}
         </div>
 
         <div className="min-h-0 flex-1" />
@@ -155,19 +163,21 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
           <div className="card-progress-wrap"><span>{prog.current}/{prog.goal}</span><div className="card-progress"><div style={{ width: `${Math.min(100, Math.round((prog.current / prog.goal) * 100))}%` }} /></div></div>
         )}
 
-        {presentation === "classic" && size !== "sm" && <div className="card-textbox"><p className="line-clamp-4 text-[8px] leading-[1.15] text-white/95">{rulesDescription}</p>{size === "lg" && def.flavor && <p className="mt-1 line-clamp-2 border-t border-white/10 pt-1 text-[7px] italic leading-tight text-white/55">“{def.flavor}”</p>}{masteryText && <p className="card-mastery">{masteryText}</p>}</div>}
+        {size !== "sm" && <div className="card-textbox" title={rulesDescription}><p className="line-clamp-4 text-[8px] leading-[1.15] text-white/95">{rulesDescription}</p>{size === "lg" && def.flavor && <p className="mt-1 line-clamp-2 border-t border-white/10 pt-1 text-[7px] italic leading-tight text-white/55">“{def.flavor}”</p>}{masteryText && <p className="card-mastery">{masteryText}</p>}</div>}
 
         <div className="card-bottom">
           <KeywordChips keywords={keywords} compact={size === "sm"} />
-          {def.type === "Unit" && <div className="card-stats"><span className="stat-power">{power}</span><span className={damaged ? "stat-health damaged" : "stat-health"}>{health}</span></div>}
-          {def.type === "Spell" && <span className="card-speed"><b>✦</b>{def.speed === "Fast" ? "RÁPIDO" : def.speed === "Burst" ? "EXPLOSÃO" : "FEITIÇO"}</span>}
+          {def.type === "Unit" && <div className="card-stats"><span className="stat-power" title={`Poder: ${power ?? 0}`}>{power}</span><span className={damaged ? "stat-health damaged" : "stat-health"} title={`Vida: ${health ?? 0}/${maxHealth ?? 0}`}>{health}</span></div>}
+          {(def.type === "Artifact" || def.type === "Enchantment") && <span className="card-atelier-stat card-integrity" title={`Integridade: ${unit?.health ?? def.maxHealth ?? 3}`}>⛨ {unit?.health ?? def.maxHealth ?? 3}</span>}
+          {def.type === "Equipment" && def.equipment && <span className="card-atelier-stat card-equipment-stat" title="Bônus de poder / vida">{def.equipment.buffPower >= 0 ? "+" : ""}{def.equipment.buffPower}/{def.equipment.buffHealth >= 0 ? "+" : ""}{def.equipment.buffHealth}</span>}
+          {def.type === "Sentinela" && def.sentinela && <span className="card-atelier-stat card-loyalty" title="Lealdade inicial">♜ {def.sentinela.startingLoyalty}</span>}
+          {def.type === "Spell" && <span className="card-speed"><b>✦</b>{semanticType?.key === "ritual" ? "PRINCIPAL" : def.speed === "Fast" ? "RÁPIDO" : def.speed === "Burst" ? "EXPLOSÃO" : "FEITIÇO"}</span>}
         </div>
       </div>
 
       {appearance.serialNumber && <span className="card-cosmetic-serial" title={`Cópia serializada ${appearance.serialNumber}${appearance.serialLimit ? `/${appearance.serialLimit}` : ""}`}>#{appearance.serialNumber}{appearance.serialLimit ? `/${appearance.serialLimit}` : ""}</span>}
       {unit && unit.equipment.length > 0 && <div className="absolute left-1 top-8 z-20 flex gap-0.5">{unit.equipment.map((eq, i) => <span key={`${eq.instanceId}_${i}`} className="card-equip" title={getCard(eq.defId).name}>{getCard(eq.defId).emoji}</span>)}</div>}
-      {(def.type === "Enchantment" || def.type === "Artifact") && <span className="card-badge card-badge-relic">✦</span>}
-      {def.type === "Equipment" && <span className="card-badge card-badge-equip">⚙</span>}
+
       {unit?.barrier && <div className="card-state card-state-barrier" title="Barreira"><span>🛡</span></div>}
       {unit?.frostbitten && <div className="card-state card-state-frost" title="Congelado"><span>❄</span></div>}
       {unit?.stunned && <div className="card-state card-state-stun" title="Atordoado"><span>✦</span></div>}

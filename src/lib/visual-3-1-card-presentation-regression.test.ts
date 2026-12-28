@@ -1,3 +1,4 @@
+import { cardFaceIdentity } from "../components/card-face-presentation";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -73,3 +74,27 @@ for (const forbidden of [
 }
 
 console.log("RUNE FORGE VISUAL 3.1 CARD ART / PRESENTATION: source contract PASS");
+
+// Atelier is a paint-only presentation map: structural and editorial types
+// stay intact, including custom Studio names without certified type semantics.
+const atelier = readFileSync("src/app/styles/visual-6-0-card-atelier.css", "utf8");
+const faces = [
+  cardFaceIdentity({ type: "Unit" }), cardFaceIdentity({ type: "Spell" }),
+  cardFaceIdentity({ type: "Enchantment" }), cardFaceIdentity({ type: "Artifact" }),
+  cardFaceIdentity({ type: "Equipment" }), cardFaceIdentity({ type: "Sentinela" }),
+  cardFaceIdentity({ type: "Artifact", archetypeKey: "structure" }),
+  cardFaceIdentity({ type: "Spell", archetypeKey: "ritual" }),
+  cardFaceIdentity({ type: "Spell", archetypeKey: "trap" }),
+  cardFaceIdentity({ type: "Unit", isChampion: true }),
+  cardFaceIdentity({ type: "Unit", archetypeName: "Divindade", archetypeKey: "divindade" }),
+];
+assert.equal(new Set(faces.map((face) => face.key)).size, 11);
+for (const face of faces) {
+  assert.ok(atelier.includes(`[data-card-atelier="${face.key}"]`), `Atelier frame missing: ${face.key}`);
+  assert.ok(face.symbol && face.name);
+}
+const custom = { type: "Unit", archetypeName: "Divindade", archetypeKey: "divindade" } as const;
+assert.equal(cardFaceIdentity(custom).key, "deity");
+assert.equal(cardFaceIdentity(custom).name, "Divindade");
+assert.deepEqual(custom, { type: "Unit", archetypeName: "Divindade", archetypeKey: "divindade" });
+console.log("CARD ATELIER 6.0: eleven visual identities, Studio labels and unchanged structural type PASS");

@@ -15,7 +15,7 @@ interface TooltipProps {
 const LONG_PRESS_MS = 320;
 const MOVE_CANCEL_PX = 12;
 const VIEWPORT_GUTTER = 12;
-const HOVER_CLOSE_MS = 100;
+const HOVER_CLOSE_MS = 220;
 const HOVER_OPEN_MS = 2000;
 
 export default function Tooltip({ content, children, disabled, panelWidth = 280, panelHeightEstimate = 260 }: TooltipProps) {
@@ -63,7 +63,7 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
   }, [clearCloseTimer, touchPinned]);
 
   useEffect(() => {
-    if (!touchPinned) return;
+    if (!pos) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Element | null;
       if (target?.closest?.('[data-tooltip-panel="true"]')) return;
@@ -77,7 +77,7 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [close, touchPinned]);
+  }, [close, pos]);
 
   useEffect(() => () => {
     clearPressTimer();
@@ -168,12 +168,23 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
         if (hoverTimer.current) hoverPoint.current = { x: event.clientX, y: event.clientY };
         else if (pos) {
           clearCloseTimer();
-          setPos({ x: event.clientX, y: event.clientY });
+          // Keep the panel stable after opening so the mouse can enter it.
         } else {
           beginHover(event.clientX, event.clientY);
         }
       }}
       onMouseEnter={(event) => beginHover(event.clientX, event.clientY)}
+      onFocus={(event) => {
+        const target = event.target as HTMLElement;
+        if (!target.matches(":focus-visible")) return;
+        const rect = target.getBoundingClientRect();
+        clearCloseTimer();
+        setPos({ x: rect.right, y: rect.top });
+      }}
+      onBlur={(event) => {
+        const related = event.relatedTarget as Element | null;
+        if (!related?.closest?.('[data-tooltip-panel="true"]') && !rootRef.current?.contains(related)) scheduleClose();
+      }}
       onMouseLeave={() => { clearHoverTimer(); scheduleClose(); }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -185,11 +196,14 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
       {pos && typeof window !== "undefined" && createPortal(
         <div
           data-tooltip-panel="true"
-          className="fixed z-[200] overflow-y-auto overscroll-contain"
+          className="card-atelier-tooltip fixed z-[200] overflow-y-auto overscroll-contain"
+          role={touchPinned ? "dialog" : "group"}
+          aria-label="Informações da carta"
           style={positionStyle()}
           onMouseEnter={clearCloseTimer}
           onMouseLeave={scheduleClose}
         >
+          {touchPinned && <div className="sticky top-0 z-10 flex justify-end border-b border-amber-300/30 bg-slate-950 px-2 py-1"><button type="button" className="rounded border border-white/20 px-3 py-1 text-xs font-bold text-white" onClick={close} aria-label="Fechar informações da carta">Fechar ✕</button></div>}
           {content}
         </div>,
         document.body,

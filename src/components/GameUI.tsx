@@ -103,7 +103,7 @@ export function PlayerBar({
 }
 
 export function EmptyHint({ text }: { text: string }) {
-  return <span className="px-2 text-xs italic text-white/30">{text}</span>;
+  return <span className="grandhall-empty px-2 text-xs italic text-white/30">{text}</span>;
 }
 
 export function Row({ label, side, children }: { label: string; side?: PlayerId; children: React.ReactNode }) {

@@ -11,11 +11,14 @@ type StudioCommand = {
   capability: StudioUiCapability;
 };
 
-const routes: StudioCommand[] = [
+export const studioWorkspaces: StudioCommand[] = [
   { href: "/admin/studio", label: "Control Room", desc: "Overview", capability: "authoring" },
   { href: "/admin/studio/command-center", label: "Command Center", desc: "Players, gameplay, economy, commerce and client metrics", capability: "control" },
   { href: "/admin/studio/lore", label: "Lore Studio", desc: "Create and publish FORGED chronicles to the client", capability: "control" },
   { href: "/admin/studio/cards", label: "Card Studio", desc: "Create and edit cards", capability: "authoring" },
+  { href: "/admin/studio/frames", label: "Frame Studio", desc: "Molduras, materiais e ornamentos versionados", capability: "authoring" },
+  { href: "/admin/studio/art", label: "Art Pipeline", desc: "Mídia e cobertura de arte de cartas", capability: "authoring" },
+  { href: "/admin/studio/audit", label: "Audit Log", desc: "Trilha de alterações administrativas", capability: "operators" },
   { href: "/admin/studio/mechanics", label: "Mechanics Studio", desc: "Compose keywords, effects and card archetypes", capability: "authoring" },
   { href: "/admin/studio/dependencies", label: "Dependency Graph", desc: "Inspect content references and cycles", capability: "authoring" },
   { href: "/admin/studio/production", label: "Production", desc: "Validate, QA and publish", capability: "production" },
@@ -82,7 +85,7 @@ export function StudioCommandPalette({ role }: { role?: string | null }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const allowedRoutes = useMemo(
-    () => routes.filter((command) => hasStudioUiCapability(effectiveRole, command.capability)),
+    () => studioWorkspaces.filter((command) => hasStudioUiCapability(effectiveRole, command.capability)),
     [effectiveRole],
   );
   const allowedActions = useMemo(

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-label="Ornamental forged basalt arena">
+<defs>
+ <linearGradient id="ground" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#28313a"/><stop offset=".2" stop-color="#10191e"/><stop offset=".5" stop-color="#182326"/><stop offset=".82" stop-color="#111718"/><stop offset="1" stop-color="#28241e"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#927346" stop-opacity=".44"/><stop offset=".36" stop-color="#64543c" stop-opacity=".18"/><stop offset="1" stop-color="#040609" stop-opacity=".82"/></radialGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#201b16"/><stop offset=".17" stop-color="#87623a"/><stop offset=".29" stop-color="#cfad72"/><stop offset=".38" stop-color="#43321e"/><stop offset=".52" stop-color="#987448"/><stop offset=".75" stop-color="#28221c"/><stop offset="1" stop-color="#936b3d"/></linearGradient>
+ <linearGradient id="rail" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#101214"/><stop offset=".45" stop-color="#3a3328"/><stop offset=".75" stop-color="#766145"/><stop offset="1" stop-color="#151615"/></linearGradient>
+ <radialGradient id="gem"><stop stop-color="#fff5cb"/><stop offset=".22" stop-color="#d9a850"/><stop offset=".57" stop-color="#a95c2d"/><stop offset="1" stop-color="#633812" stop-opacity="0"/></radialGradient>
+ <pattern id="stone" width="210" height="136" patternUnits="userSpaceOnUse"><path d="M0 0H210M0 68H210M74 0V68M161 68V136" stroke="#070c10" stroke-width="3" opacity=".5"/><path d="M0 2H210M0 70H210M76 2V67M163 70V135" stroke="#82745e" opacity=".11"/>
+ <path d="M10 15l25 6 12 16 19 2M98 103l7 -12 26 -3 15 -11M129 15l20 10 15 -2 14 15" stroke="#8e8167" opacity=".065" fill="none"/></pattern>
+ <pattern id="grain" width="39" height="37" patternUnits="userSpaceOnUse"><path d="M3 4h2M18 14h2M7 29h2M31 34h2M36 2h1M28 20h2" stroke="#d8c69a" opacity=".08"/><path d="M14 5h2M26 15h3M4 21h3M18 35h1" stroke="#000" opacity=".2"/></pattern>
+ <g id="corner" fill="none"><path d="M0 130V18L18 0h115" stroke="#0b0c0d" stroke-width="18"/><path d="M0 130V18L18 0h115" stroke="url(#metal)" stroke-width="6"/><path d="M20 106V32L32 20h74" stroke="#c9a66f" stroke-opacity=".65" stroke-width="2"/><path d="M5 59l22-22 29-7 7 29-20 20-17-17 12-12" stroke="#c3a16b" stroke-width="2"/><path d="M9 12l21 21-21 21-21-21z" fill="#50412c" stroke="#edcf91" stroke-width="2"/><path d="M9 19l14 14-14 14-14-14z" fill="#171a19" stroke="#947044"/></g>
+ <g id="column"><path d="M-37 16L-21 0h42l16 16v968l-16 16h-42l-16-16z" fill="#101719" stroke="#080c0e" stroke-width="4"/><path d="M-24 37l10-11h28l10 11v926l-10 11h-28l-10-11z" fill="url(#rail)" stroke="#ae8d54" stroke-opacity=".48" stroke-width="2"/><path d="M-10 43v914M10 43v914M-19 43v914M19 43v914" stroke="#a18b65" stroke-opacity=".28"/><path d="M-38 105h76M-38 895h76M-38 437h76M-38 563h76" stroke="#121013" stroke-width="12"/><path d="M-36 105h72M-36 895h72M-36 437h72M-36 563h72" stroke="url(#metal)" stroke-width="6"/><path d="M0 451l19 49-19 49-19-49z" fill="#140f0b" stroke="#b78b4c" stroke-width="2"/><path d="M0 470l12 30-12 30-12-30z" fill="url(#gem)" stroke="#e0b96c" stroke-width="1.5"/></g>
+ <g id="rune" fill="none" stroke="#d9b777" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M800 263v27m-6 5l6 7 6-7"/></g>
+</defs>
+<rect width="1600" height="1000" fill="url(#ground)"/><rect width="1600" height="1000" fill="url(#stone)"/>
+<rect width="1600" height="1000" fill="url(#grain)"/><rect width="1600" height="1000" fill="url(#light)" opacity=".64"/>
+<!-- Original carved table. A wide clear slate surface is left for the cards. -->
+<rect x="36" y="32" width="1528" height="936" rx="28" fill="none" stroke="#070b0c" stroke-width="32"/><rect x="46" y="42" width="1508" height="916" rx="24" fill="none" stroke="url(#metal)" stroke-width="7"/>
+<rect x="62" y="58" width="1476" height="884" rx="17" fill="none" stroke="#be9a5d" stroke-opacity=".55" stroke-width="1.6"/>
+<rect x="76" y="72" width="1448" height="856" rx="14" fill="none" stroke="#0a0d0e" stroke-width="6"/>
+<path d="M100 315h1400M100 685h1400" stroke="#080b0c" stroke-width="17" opacity=".7"/><path d="M100 311h1400M100 689h1400" stroke="url(#metal)" stroke-width="3"/>
+<path d="M110 324h1380M110 676h1380" stroke="#94754d" stroke-opacity=".36" stroke-width="1"/>
+<g opacity=".85">
+<circle cx="800" cy="500" r="236" fill="#151a1b" fill-opacity=".18" stroke="#070a0c" stroke-width="14"/>
+<circle cx="800" cy="500" r="230" fill="none" stroke="url(#metal)" stroke-width="3.6"/>
+<circle cx="800" cy="500" r="211" fill="none" stroke="#a98a59" stroke-width="1"/>
+<circle cx="800" cy="500" r="196" fill="none" stroke="#554637" stroke-width="1.6"/>
+<circle cx="800" cy="500" r="158" fill="none" stroke="#a68a56" stroke-width="2" opacity=".6"/>
+<circle cx="800" cy="500" r="150" fill="none" stroke="#ab8a54" stroke-width="1" stroke-dasharray="4 12" opacity=".65"/>
+<path d="M800 350l130 75v150l-130 75-130-75V425zM800 398l88 51v102l-88 51-88-51v-102z" fill="none" stroke="#b0905d" stroke-width="2" opacity=".72"/>
+<path d="M800 385l102 115-102 115-102-115z" fill="none" stroke="#846742" stroke-width="4" opacity=".45"/>
+<path d="M800 432l62 68-62 68-62-68z" fill="#25251e" stroke="#a98d58" stroke-width="2.5"/>
+<path d="M800 457l40 43-40 43-40-43z" fill="url(#gem)" stroke="#dab679" stroke-width="2"/>
+<path d="M800 467l-24 33 24 33 24-33zM776 500h48M800 467v66" fill="none" stroke="#ffe4a7" stroke-opacity=".8" stroke-width="1.5"/>
+
+<use href="#rune" transform="rotate(0 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(15 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(30 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(45 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(60 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(75 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(90 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(105 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(120 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(135 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(150 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(165 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(180 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(195 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(210 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(225 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(240 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(255 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(270 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(285 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(300 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(315 800 500)" opacity="0.67"/>
+<use href="#rune" transform="rotate(330 800 500)" opacity="0.36"/>
+<use href="#rune" transform="rotate(345 800 500)" opacity="0.36"/>
+</g><use href="#column" x="66"/><use href="#column" x="1534"/>
+<use href="#corner" transform="translate(96 89)"/><use href="#corner" transform="translate(1504 89) scale(-1 1)"/><use href="#corner" transform="translate(96 911) scale(1 -1)"/><use href="#corner" transform="translate(1504 911) scale(-1 -1)"/>
+<g opacity=".62"><path d="M146 500l34-34 34 34-34 34zM1386 500l34-34 34 34-34 34z" fill="#241f18" stroke="#c4a369" stroke-width="2"/><path d="M180 477l23 23-23 23-23-23zM1420 477l23 23-23 23-23-23z" fill="url(#gem)" stroke="#b29260" stroke-width="1"/></g>
+</svg>

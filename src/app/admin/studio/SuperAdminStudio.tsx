@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import { StudioCommandPalette, StudioBreadcrumb } from "./StudioChrome";
+import { StudioWorkspaceDirectory } from "./StudioWorkspaceDirectory";
 import { useDeferredEffect } from "@/hooks/useDeferredEffect";
 import { CardStudioLink, MechanicsStudioLink, Overview, ResourceStudio } from "./SuperAdminPanels";
+import { playerAdminPatch } from "./player-admin-form";
 import { resources, type Resource, type Row } from "./SuperAdminModel";
 import { canAccessStudioAuthoring, hasStudioUiCapability, studioLandingForRole } from "@/lib/admin-studio-access";
 
@@ -12,7 +14,7 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
   const [tab, setTab] = useState<Resource>("overview");
   const [auth, setAuth] = useState(Boolean(initialUser && canAccessStudioAuthoring(initialUser.role)));
   const [user, setUser] = useState<StudioUser | null>(initialUser);
-  const [username, setUsername] = useState("admin");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [totp, setTotp] = useState("");
   const [error, setError] = useState("");
@@ -47,8 +49,14 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
     setAuth(true);
   }, []);
   useDeferredEffect(() => {
-    check();
+    void check().catch(() => { setAuth(false); setUser(null); });
   }, [check]);
+  useDeferredEffect(() => {
+    if (!auth) return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    const destination = visibleResources.find((item) => item.id === requested);
+    if (destination) setTab(destination.id);
+  }, [auth, visibleResources]);
   useDeferredEffect(() => {
     if (auth && !visibleResources.some((resource) => resource.id === tab)) setTab("overview");
   }, [auth, tab, visibleResources]);
@@ -76,7 +84,9 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
   }, [load]);
 
   const login = async () => {
-    setError("");
+    if (busy || !username.trim() || !password) return;
+    setBusy(true); setError("");
+    try {
     const r = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -96,11 +106,13 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
     }
     setUser(nextUser);
     setAuth(true);
+    } catch { setError("Não foi possível verificar a sessão. Tente novamente."); } finally { setBusy(false); }
   };
   const logout = async () => {
     await fetch("/api/admin/login", { method: "DELETE", credentials: "include" });
     setAuth(false);
     setUser(null);
+    setRows([]); setEditing(null); setTab("overview");
   };
 
   const save = async () => {
@@ -110,12 +122,21 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
     setError("");
     try {
       const isEdit = Boolean(editing.id);
+      let payload = editing;
+      if (tab === "players") {
+        const original = rows.find((row) => row.id === editing.id);
+        if (!original) throw new Error("Atualize a lista antes de editar este jogador.");
+        const { patch, economy } = playerAdminPatch(original, editing);
+        if (!Object.keys(patch).length) { setNotice("Nenhuma alteração."); return; }
+        if (economy && !confirm("Confirme a alteração de saldo deste jogador. O motivo será registrado na auditoria.")) return;
+        payload = patch;
+      }
       const url = isEdit ? `/api/admin/studio/${tab}/${editing.id}` : `/api/admin/studio/${tab}`;
       const r = await fetch(url, {
         method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(editing),
+        body: JSON.stringify(payload),
       });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
@@ -144,23 +165,24 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
 
   if (!auth)
     return (
-      <div className="grid min-h-screen place-items-center bg-[#05070c] text-slate-100">
-        <div className="w-full max-w-sm rounded-2xl border border-amber-400/20 bg-slate-900 p-8 shadow-2xl">
-          <div className="text-center text-3xl">◈</div>
-          <h1 className="mt-2 text-center text-2xl font-black text-amber-300">Runeforge Studio Access</h1>
-          <p className="mt-2 text-center text-xs text-slate-400">Authoring is restricted to administrators and designers.</p>
+      <div className="studio-shell studio-access-shell">
+        <div className="studio-access-card">
+          <div className="studio-access-emblem" aria-hidden="true">◈</div>
+          <div className="studio-kicker text-center">FORGED // CONVERGENCE</div>
+          <h1 className="mt-2 text-center text-2xl font-black text-amber-300">Acesso administrativo</h1>
+          <p className="mt-2 text-center text-xs text-slate-400">Entre com sua conta de operador. Seu perfil define os módulos autorizados.</p>
           <label className="mt-6 block text-[10px] font-black uppercase tracking-[.16em] text-slate-400">
-            Username
+            Usuário
             <input
               autoComplete="username"
               className="input mt-1"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin or designer username"
+              placeholder="Nome do operador"
             />
           </label>
           <label className="mt-3 block text-[10px] font-black uppercase tracking-[.16em] text-slate-400">
-            Password
+            Senha
             <input
               type="password"
               autoComplete="current-password"
@@ -168,11 +190,11 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void login()}
-              placeholder="Operator password"
+              placeholder="Senha do operador"
             />
           </label>
           <label className="mt-3 block text-[10px] font-black uppercase tracking-[.16em] text-slate-400">
-            MFA code <span className="font-normal text-slate-600">optional unless enabled</span>
+            Código MFA <span className="font-normal text-slate-600">obrigatório quando ativado</span>
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -185,35 +207,35 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
             />
           </label>
           {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
-          <button onClick={() => void login()} className="btn-primary mt-4 w-full">
-            Enter Authoring Studio
+          <button onClick={() => void login()} className="btn-primary mt-4 w-full" disabled={busy || !username.trim() || !password}>
+            {busy ? "Verificando…" : "Entrar no painel"}
           </button>
         </div>
       </div>
     );
 
   return (
-    <div className="studio-shell">
-      <StudioCommandPalette role={role} />
+    <div className="studio-shell studio-control-room">
       <header className="studio-topbar">
         <div className="studio-topbar-inner flex items-center justify-between gap-4">
           <div className="studio-brand">
             <div className="studio-brand-mark">◈</div>
             <div>
-              <div className="studio-kicker">Runeforge // Authoring Control Room</div>
-              <div className="studio-title">Studio <span className="text-xs font-bold text-slate-500">{user?.username} · {user?.role}</span></div>
+              <div className="studio-kicker">FORGED // CONVERGENCE</div>
+              <div className="studio-title">Central administrativa <span className="text-xs font-bold text-slate-500">{user?.username} · {user?.role}</span></div>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="studio-header-actions">
+            <StudioCommandPalette role={role} />
             <button onClick={() => void logout()} className="btn-ghost !px-3 !py-1.5 text-xs">
-              Logout
+              Sair
             </button>
           </div>
         </div>
       </header>
       <div className="studio-layout">
         <aside className="studio-sidebar">
-          <div className="studio-nav-label">Control Plane</div>
+          <div className="studio-nav-label">Edição de conteúdo</div>
           <div className="studio-nav-list">
             {visibleResources.map((x) => (
               <button
@@ -226,6 +248,7 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
               </button>
             ))}
           </div>
+          <StudioWorkspaceDirectory role={role} compact />
         </aside>
         <main className="studio-main">
           <StudioBreadcrumb
@@ -242,7 +265,7 @@ export default function SuperAdminStudio({ initialUser = null }: { initialUser?:
             </div>
           )}
           {tab === "overview" ? (
-            <Overview onTab={setTab} visibleResources={visibleResources} />
+            <Overview onTab={setTab} visibleResources={visibleResources} role={role} />
           ) : tab === "cards" ? (
             <CardStudioLink role={role} />
           ) : tab === "mechanics" ? (

@@ -14,6 +14,8 @@ import {
 } from "@/game/reaction-presentation";
 import type { CardDef, GameState, SentinelaInstance, UnitInstance } from "@/game/types";
 import { REGION_STYLE } from "./CardView";
+import { cardFaceIdentity } from "./card-face-presentation";
+import { resolveCardRarityPresentation } from "@/game/card-rarity-presentation";
 
 interface CardInfoProps {
   defId: string;
@@ -32,12 +34,13 @@ const toneClasses: Record<CardInspectionTone, string> = {
 };
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <div className="mb-2 text-[9px] font-black uppercase tracking-[.18em] text-slate-500">{children}</div>;
+  return <div className="card-inspection-section-title mb-2 text-[9px] font-black uppercase tracking-[.18em] text-slate-500">{children}</div>;
 }
 
 export default function CardInfo({ defId, definition, unit, sentinela, state, costOverride }: CardInfoProps) {
   const def = definition ?? getCard(defId);
   const style = REGION_STYLE[def.region];
+  const face = cardFaceIdentity(def, Boolean(def.isChampion || unit?.isChampion));
   const keywords = unit ? unit.keywords : def.keywords ?? [];
   const prog = state && unit ? championProgressView(state, unit) : null;
   const runtime = inspectRuntimeCard(def, unit);
@@ -67,15 +70,15 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <p className="text-base font-black leading-tight text-white">
+            <p className="card-inspection-header text-base font-black leading-tight text-white">
               {def.isChampion && <span className="mr-1">{unit?.leveled ? "✨" : "⭐"}</span>}
               {def.name}
             </p>
             {inPlay && <span className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-cyan-200">em jogo</span>}
             {def.collectible === false && <span className="rounded-full border border-slate-400/20 bg-white/[.04] px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-slate-300">não colecionável</span>}
           </div>
-          <p className={`mt-1 text-[10px] font-semibold uppercase tracking-wider ${style.text}`}>
-            {identity.sigils} {identity.name} · {def.archetypeName || def.type} · {def.rarity}
+          <p className={`card-inspection-label mt-1 text-[10px] font-semibold uppercase tracking-wider ${style.text}`}>
+            {identity.sigils} {identity.name} · {face.symbol} {face.name} · {resolveCardRarityPresentation(def.rarity).label}
             {collection ? ` · ${collection.name} (${collection.code})` : ""}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] text-slate-300">
@@ -93,7 +96,7 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-slate-100">{rulesDescription}</p>
+      <p className="card-inspection-rules mt-3 text-[11px] leading-relaxed text-slate-100">{rulesDescription}</p>
       {def.flavor && <p className="mt-2 border-l-2 border-white/10 pl-2 text-[10px] italic leading-relaxed text-slate-500">“{def.flavor}”</p>}
 
       {runtimeUnit && runtime && (
@@ -158,7 +161,7 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
 
       <section className="mt-4 border-t border-white/10 pt-3">
         <SectionTitle>Regras e propriedades</SectionTitle>
-        <div className="space-y-1.5 text-[10px] leading-relaxed text-slate-300">
+        <div className="card-inspection-details space-y-1.5 text-[10px] leading-relaxed text-slate-300">
           {def.speed && speedRuleText && <p><span className="font-black text-violet-300">⚡ {def.speed}:</span> {speedRuleText}</p>}
           {counterProtection && <p><span className="font-black text-amber-300">🛡 Proteção contra anulação:</span> {counterProtection}</p>}
           {def.costReduction && <p><span className="font-black text-emerald-300">🔻 Afinidade:</span> {def.costReduction.kind === "creatures" ? `custa ${def.costReduction.per ?? 1} a menos por criatura que você controla` : `custa ${def.costReduction.per ?? 1} a menos por unidade com ${def.costReduction.threshold ?? 4}+ de poder`}{def.costReduction.max !== undefined ? ` (máx. -${def.costReduction.max})` : ""}.</p>}

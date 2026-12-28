@@ -16,38 +16,9 @@ export default function ForgedWarTablePhaser({ phase }: { phase: string }) {
       class ForgedWarTableScene extends Phaser.Scene {
         constructor() { super("ForgedWarTable"); }
         create() {
-        const g = this.add.graphics();
+        // The engraved SVG provides crisp, static material on every screen;
+        // this transparent render layer adds only the ambient forge sparks.
         const w = 1600, h = 900;
-        // Solid carved basalt, aged bronze rails and a volcanic fissure.
-        g.fillGradientStyle(0x171513, 0x171513, 0x080b0d, 0x080b0d);
-        g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 28; i++) {
-          const y = 26 + i * 32;
-          g.lineStyle(1, i % 4 === 0 ? 0x705438 : 0x34302a, i % 4 === 0 ? 0.27 : 0.16);
-          g.lineBetween(0, y, w, y + (i % 3 - 1) * 7);
-        }
-        for (let i = 0; i < 21; i++) {
-          const x = i * 83;
-          g.lineStyle(1, 0x7b6246, 0.12);
-          g.lineBetween(x, 0, x + 30, h);
-        }
-        // Forged rails frame the battlefield, not individual card slots.
-        for (const y of [165, 330, 565, 735]) {
-          g.lineStyle(7, 0x0b0908, 0.9);
-          g.lineBetween(42, y, 1558, y);
-          g.lineStyle(2, 0xc39552, 0.48);
-          g.lineBetween(42, y - 3, 1558, y - 3);
-          g.lineStyle(1, 0xf0cb80, 0.24);
-          g.lineBetween(75, y + 4, 1525, y + 4);
-        }
-        // The central forge seal is intentionally muted beneath card controls.
-        g.lineStyle(3, 0x956a39, 0.38);
-        g.strokeCircle(800, 450, 110);
-        g.lineStyle(1, 0xe4ae61, 0.35);
-        g.strokeCircle(800, 450, 94);
-        g.lineStyle(3, 0xa97739, 0.32);
-        g.strokeTriangle(800, 370, 730, 505, 870, 505);
-        g.strokeTriangle(800, 530, 730, 395, 870, 395);
         const sparks: Array<{ sprite: Phaser.GameObjects.Arc; speed: number }> = [];
         for (let i = 0; i < 34; i++) {
           const x = (i * 463 + 97) % w;
@@ -68,8 +39,8 @@ export default function ForgedWarTablePhaser({ phase }: { phase: string }) {
         parent: element,
         width: 1600,
         height: 900,
-        transparent: false,
-        backgroundColor: "#10100e",
+        transparent: true,
+        backgroundColor: "#000000",
         scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.NO_CENTER },
         render: { antialias: true },
         scene: ForgedWarTableScene,

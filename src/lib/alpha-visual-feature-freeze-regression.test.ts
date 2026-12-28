@@ -79,10 +79,17 @@ import { readFileSync } from "node:fs";
 // presentation that removes secondary text from the face, retaining stats and
 // state indicators. CardTip retains its always-visible ⚡ activated-ability trigger.
 // No gameplay changes. Full CI and real browser screenshot evidence required.
+// Card Atelier 6.0 break-glass 2026-12-28: CardView only; hero/type/rarity frames,
+// fallback heraldry and visible metadata. Rules, hitboxes and card region authority untouched.
+// Promotion remains gated on CI and real browser evidence.
+// Convergence Grandhall and Card Atelier break-glass 2026-12-28: reviewed
+// layout, BattleView and CardView blobs updated for presentation skin,
+// authored board geometry and accessible semantic card frames only.
+// Existing engine, API, state and rule semantics remain unchanged.
 const FROZEN_VISUAL_BLOBS: Record<string, string> = {
-  "src/app/layout.tsx": "b493e6b387d741db8ba168501183d3d0e379b7e1",
-  "src/app/play/BattleView.tsx": "55778e196435e4c8666116a12eb3ed6912ea3fe8",
-  "src/components/CardView.tsx": "8cc4b0fb728da1dad64662078032f5b8f17051cc",
+  "src/app/layout.tsx": "c7517c26443c694969ce8163209e4a4497c04421",
+  "src/app/play/BattleView.tsx": "1cefd9c0041faf44ea285a504b623e291b79b27f",
+  "src/components/CardView.tsx": "35e27ec287e35c48d1f115483d4e59f618f08b7e",
   "src/components/game/ArenaIdentity.tsx": "6cf2a95b90f6fa49ed3ebd6b90938e07f1368cbb",
   "src/app/styles/visual-3-0-battlefield-cinematic.css": "3bf86d3b3729265db77b7ec8c92f58ae8a6bb04b",
   "src/app/styles/visual-3-1-card-presentation.css": "d5e6cafb58ce0aa759d249d2332b7753294042bd",

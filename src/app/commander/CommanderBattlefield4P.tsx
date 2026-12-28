@@ -206,11 +206,13 @@ function SeatZone({
     className={`w-[min(38vw,460px)] min-w-0 rounded-[1.4rem] border bg-slate-950/82 p-3 shadow-2xl backdrop-blur-sm transition ${hasPriority?"border-cyan-200/65 shadow-cyan-900/20":isActive?"border-amber-200/45 shadow-amber-900/20":"border-white/10"} ${runtime.eliminated?"opacity-45 grayscale":""}`}
     data-commander-seat={runtime.seat}
     data-commander-position={position}
+    data-seat-priority={hasPriority}
+    data-seat-active={isActive}
   >
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <b className="truncate text-xs text-white">P{runtime.seat+1} · {playerName}</b>
+          <b className="grandhall-seat-title truncate text-xs text-white">P{runtime.seat+1} · {playerName}</b>
           {isViewer&&<span className="rounded-full border border-cyan-200/25 px-1.5 py-0.5 text-[8px] font-black uppercase text-cyan-100">VOCÊ</span>}
         </div>
         <div className="mt-1 flex flex-wrap gap-2 text-[9px] uppercase tracking-wide text-slate-500">
@@ -219,7 +221,7 @@ function SeatZone({
           {runtime.eliminated&&<span className="text-rose-300">ELIMINADO</span>}
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-1 text-center text-[9px]">
+      <div className="grandhall-seat-resources grid grid-cols-3 gap-1 text-center text-[9px]">
         <button
           type="button"
           className={`relative rounded border px-2 py-1 transition ${canTargetNexus?"border-rose-200/55 bg-rose-900/35 text-rose-50 shadow-[0_0_18px_rgba(251,113,133,.14)]":"border-rose-300/15 bg-rose-950/25"}`}
@@ -239,7 +241,7 @@ function SeatZone({
       </div>
 
       <div className="min-w-0">
-        <div className="flex min-h-32 items-center gap-2 overflow-x-auto overflow-y-hidden rounded-xl border border-white/8 bg-black/25 px-2 py-3">
+        <div className="grandhall-seat-row flex min-h-32 items-center gap-2 overflow-x-auto overflow-y-hidden rounded-xl border border-white/8 bg-black/25 px-2 py-3">
           {battlefield.length?battlefield.map(object=>{
             const attackable=isViewer&&attackableIds.has(object.id);
             const blockable=isViewer&&blockableIds.has(object.id);
@@ -270,7 +272,7 @@ function SeatZone({
         </div>
       </div>
 
-      <div className="space-y-2 text-center text-[9px] text-slate-500">
+      <div className="grandhall-seat-counts space-y-2 text-center text-[9px] text-slate-500">
         <div className="rounded-lg border border-white/10 bg-black/25 p-2">
           <div className="mx-auto h-9 w-6 rounded border border-white/15 bg-cover bg-center" style={{backgroundImage:"url('/art/ui/runeforge-card-back.svg')"}}/>
           <b className="mt-1 block text-slate-200">{runtime.deckCount}</b>DECK
@@ -485,8 +487,8 @@ export default function CommanderBattlefield4P({
     await onDeclareBlocker(unitId,attackerId);
   }
 
-  return <section ref={battlefieldScrollRef} className="relative mt-5 overflow-x-auto overflow-y-hidden rounded-[2rem] border border-cyan-200/10 bg-[#02060b] p-3 shadow-[inset_0_0_90px_rgba(8,145,178,.06)]" data-commander-battlefield="cinematic-v1" data-commander-camera-zoom={cameraZoom}>
-    <div className="pointer-events-none absolute inset-0 opacity-70" style={{backgroundImage:"radial-gradient(circle at center, rgba(34,211,238,.08), transparent 27%), linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px)",backgroundSize:"auto, 42px 42px, 42px 42px"}}/>
+  return <section ref={battlefieldScrollRef} className="relative mt-5 overflow-x-auto overflow-y-hidden rounded-[2rem] border border-cyan-200/10 bg-[#02060b] p-3 shadow-[inset_0_0_90px_rgba(8,145,178,.06)]" data-commander-battlefield="cinematic-v1" data-board-skin="grandhall" data-commander-camera-zoom={cameraZoom}>
+    <div className="grandhall-commander-decor pointer-events-none absolute inset-0 opacity-70" style={{backgroundImage:"radial-gradient(circle at center, rgba(34,211,238,.08), transparent 27%), linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px)",backgroundSize:"auto, 42px 42px, 42px 42px"}}/>
     <div className="pointer-events-none absolute inset-[12%] rounded-[45%] border border-cyan-200/[.06] shadow-[0_0_90px_rgba(34,211,238,.05)]"/>
     <div className="sticky left-3 top-3 z-50 flex w-fit flex-wrap items-center gap-1 rounded-full border border-cyan-100/15 bg-slate-950/95 p-1 shadow-xl backdrop-blur-md" data-commander-camera-controls="local">
       <button type="button" className="rounded-full px-2 py-1 text-[8px] font-black uppercase tracking-wide text-cyan-100 hover:bg-cyan-200/10" onClick={()=>focusCamera("table")}>Mesa</button>
@@ -576,7 +578,7 @@ export default function CommanderBattlefield4P({
         const runtime=seatByPosition.get(position);
         if(!runtime)return null;
         const seat=room.seats.find(item=>item.seat===runtime.seat);
-        return <div key={position} className={gridClass[position]}>
+        return <div key={position} className={`grandhall-seat-slot ${gridClass[position]}`}>
           <SeatZone
             position={position}
             seat={seat}

@@ -56,10 +56,12 @@ const QUICK = [
 ];
 
 export default async function HomePage() {
-  const [lore, events] = await Promise.all([
+  const [loreResult, eventsResult] = await Promise.allSettled([
     listPublishedSiteContent("lore", "pt-BR"),
     listPublishedSiteContent("events", "pt-BR"),
   ]);
+  const lore = loreResult.status === "fulfilled" ? loreResult.value : [];
+  const events = eventsResult.status === "fulfilled" ? eventsResult.value : [];
   const latestLore = lore[0] ? compact(lore[0]) : null;
   const latestEvent = events[0] ? compact(events[0]) : null;
 
@@ -69,10 +71,10 @@ export default async function HomePage() {
 
       <Image src="/art/brand/runeforge-nexus-hero.webp" alt="" fill priority sizes="100vw" className="rf-home-v2-art pointer-events-none object-cover opacity-35" />
       <div className="rf-home-v2-shade pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(4,7,11,.96)_0%,rgba(4,7,11,.76)_43%,rgba(4,7,11,.90)_100%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_45%_18%,rgba(182,145,72,.15),transparent_28rem),linear-gradient(180deg,transparent_60%,#05080d_100%)]" />
+      <div className="rf-home-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="rf-home-v2-frame relative mx-auto grid min-h-[calc(100vh-var(--forged-client-topbar))] max-w-[1600px] grid-rows-[1fr_auto] gap-5 px-5 py-5 sm:px-7 lg:px-9">
-        <div className="grid min-h-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="rf-home-main-grid grid min-h-0 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
           <section className="rf-home-v2-hero relative flex min-h-[520px] flex-col justify-end overflow-hidden border border-amber-200/10 bg-black/15 p-6 sm:p-8 lg:p-10">
             <div className="absolute inset-x-0 top-0 flex items-center justify-between border-b border-white/6 bg-black/20 px-5 py-3 text-[8px] font-bold uppercase tracking-[.22em] text-slate-500">
               <span>FORGED · THE CONVERGENCE</span>
@@ -80,6 +82,7 @@ export default async function HomePage() {
             </div>
 
             <div className="rf-home-v2-hero-copy max-w-4xl pb-3">
+              <div className="rf-home-seal" aria-hidden="true"><span>✦</span><i /><span>THE CONVERGENCE</span><i /><span>✦</span></div>
               <p className="text-[9px] font-bold uppercase tracking-[.34em] text-amber-200/55">{PRODUCT_BRAND.fullName}</p>
               <h1 className="mt-4 max-w-3xl font-[var(--font-display)] text-4xl font-black leading-[1.05] tracking-[.035em] text-[#f4e7c7] sm:text-5xl lg:text-6xl">SUA FORJA.<br /><span className="text-amber-200/80">SEU LEGADO.</span></h1>
               <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300/72">Reúna suas cartas, forje novas estratégias e conquiste seu lugar na Convergência.</p>
@@ -90,6 +93,11 @@ export default async function HomePage() {
                 <Link href="/profile" className="border border-white/10 bg-black/20 px-5 py-4 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 transition hover:border-amber-100/20 hover:text-amber-100">MEU PERFIL</Link>
                 <Link href="/modes" className="border border-amber-200/25 bg-black/30 px-5 py-4 text-[11px] font-bold uppercase tracking-[.12em] text-amber-100 transition hover:border-amber-100/60">TODOS OS MODOS →</Link>
               </div>
+            </div>
+            <div className="rf-home-mode-strip" aria-label="Escolha seu campo de batalha">
+              <Link href="/pvp" className="rf-home-mode" data-mode="duel"><span className="rf-home-mode-sigil" aria-hidden="true">⚔</span><span><strong>Duelo Casual</strong><small>1 contra 1 · Sala online</small></span><b aria-hidden="true">↗</b></Link>
+              <Link href="/commander" className="rf-home-mode" data-mode="commander"><span className="rf-home-mode-sigil" aria-hidden="true">♛</span><span><strong>Commander 4P</strong><small>Quatro jogadores · Uma arena</small></span><b aria-hidden="true">↗</b></Link>
+              <Link href="/forge" className="rf-home-mode" data-mode="forge"><span className="rf-home-mode-sigil" aria-hidden="true">◈</span><span><strong>Forja de Decks</strong><small>Construa sua estratégia</small></span><b aria-hidden="true">↗</b></Link>
             </div>
           </section>
 
@@ -107,7 +115,7 @@ export default async function HomePage() {
                 <span className="text-[8px] uppercase tracking-[.18em] text-amber-200/45">{latestLore.eyebrow || latestLore.category || "NOVO ARQUIVO"}</span>
                 <h2 className="mt-2 font-[var(--font-display)] text-lg font-bold text-[#eadfc6]">{latestLore.title}</h2>
                 <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{latestLore.summary || "Nova entrada publicada no arquivo narrativo."}</p>
-              </Link> : <p className="mt-4 text-xs leading-5 text-slate-600">Novas crônicas chegarão ao arquivo da Convergência.</p>}
+              </Link> : <p className="mt-4 text-xs leading-5 text-slate-600">{loreResult.status === "rejected" ? "Arquivo temporariamente indisponível." : "Novas crônicas chegarão ao arquivo da Convergência."}</p>}
             </section>
 
             <section className="border border-sky-200/10 bg-[linear-gradient(135deg,rgba(56,189,248,.04),rgba(8,13,20,.94))] p-4">
@@ -117,7 +125,7 @@ export default async function HomePage() {
                 <h2 className="mt-2 font-[var(--font-display)] text-base font-bold text-slate-200">{latestEvent.title}</h2>
                 <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{latestEvent.summary}</p>
                 {latestEvent.ctaHref && <Link href={latestEvent.ctaHref} className="mt-4 inline-flex border border-sky-200/15 bg-sky-200/[.04] px-3 py-2 text-[8px] font-black uppercase tracking-[.14em] text-sky-100">{latestEvent.ctaLabel} →</Link>}
-              </div> : <p className="mt-4 text-xs leading-5 text-slate-600">Nenhum evento ativo no momento.</p>}
+              </div> : <p className="mt-4 text-xs leading-5 text-slate-600">{eventsResult.status === "rejected" ? "Eventos temporariamente indisponíveis." : "Nenhum evento ativo no momento."}</p>}
             </section>
           </aside>
         </div>
