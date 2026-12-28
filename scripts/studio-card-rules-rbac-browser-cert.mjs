@@ -175,6 +175,7 @@ async function controlRoomEvidence(cdp) {
   return evaluate(cdp, `(() => ({
     roleText: document.querySelector('.studio-title')?.textContent?.replace(/\\s+/g, ' ').trim() || '',
     nav: [...document.querySelectorAll('.studio-nav-item')].map((node) => (node.textContent || '').replace(/\\s+/g, ' ').trim()),
+    directoryHrefs: [...document.querySelectorAll(".studio-workspace-directory a, .studio-workspace-rail a")].map((node) => node.getAttribute("href")).filter(Boolean),
     href: location.href,
     bodyText: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim(),
   }))()`);
@@ -261,7 +262,7 @@ async function main() {
     // The RBAC contract deliberately redirects unauthenticated authoring routes.
     // Authenticate from the public authoring entrypoint first, then enter Cards.
     await navigate(cdp, "/admin/studio");
-    await waitForText(cdp, "Runeforge Studio Access");
+    await waitForText(cdp, "Acesso administrativo");
     const user = await login(cdp);
     assert.equal(user?.role, "admin", `CI bootstrap must authenticate as admin, got ${user?.role}`);
     await navigate(cdp, "/admin/studio/cards");
@@ -339,12 +340,13 @@ async function main() {
     const designerCredentials = await createDesignerOperator(cdp);
     await logout(cdp);
     await navigate(cdp, "/admin/studio");
-    await waitForText(cdp, "Runeforge Studio Access");
+    await waitForText(cdp, "Acesso administrativo");
     const designer = await login(cdp, designerCredentials);
     assert.equal(designer?.role, "designer", `Designer cert login must resolve designer role, got ${designer?.role}`);
 
     await navigate(cdp, "/admin/studio");
-    await waitForText(cdp, "AUTHORING CONTROL ROOM");
+    await waitForText(cdp, "O comando da Forja.");
+    await waitForText(cdp, "Centrais de controle");
     cdp.notifications.length = 0;
     const designerControlRoom = await controlRoomEvidence(cdp);
     for (const forbidden of ["Players", "Events", "Promotions"]) {
@@ -352,6 +354,12 @@ async function main() {
     }
     for (const allowed of ["Card Studio", "Mechanics Studio", "Keywords", "Effects", "Collections"]) {
       assert.ok(designerControlRoom.nav.some((label) => label.includes(allowed)), `Designer Control Room must retain ${allowed}`);
+    }
+    for (const forbidden of ["command-center", "control", "runtime", "ops", "brawl-contract", "production", "4", "5", "lab", "lab/history", "lore", "marketplace", "payments", "identity", "operators", "audit"]) {
+      assert.equal(designerControlRoom.directoryHrefs.includes("/admin/studio/" + forbidden), false, `Designer workspace directory must hide ${forbidden}`);
+    }
+    for (const allowed of ["cards", "frames", "art", "mechanics", "dependencies", "site"]) {
+      assert.ok(designerControlRoom.directoryHrefs.includes("/admin/studio/" + allowed), `Designer workspace directory must retain ${allowed}`);
     }
     const designerPalette = await openPaletteEvidence(cdp);
     for (const forbidden of ["Production", "Live Ops", "Operations", "Admin Operators", "Total Game Control", "Payments", "Runtime Operations", "Balance Lab", "Card Laboratory", "Lab History", "Simulator", "Approval Queue", "Create event", "Create promotion", "Run matchup matrix", "Open total control", "Validate Brawl contract"]) {

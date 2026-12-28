@@ -123,7 +123,7 @@ async function main() {
     await cdp.call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
     await navigate(cdp, "/admin/studio");
-    await waitForText(cdp, "Runeforge Studio Access");
+    await waitForText(cdp, "Acesso administrativo");
     await login(cdp);
     await navigate(cdp, "/admin/studio/cards");
     await waitForText(cdp, "Card Authoring Studio");

@@ -84,7 +84,7 @@ async function main(){
     const port=await waitForChromeDevToolsPort({profileDir,chrome,getStderr:()=>stderr}); cdp=await CdpClient.connect(await waitForChrome(port));
     await cdp.call("Page.enable"); await cdp.call("Runtime.enable"); await cdp.call("Log.enable"); await cdp.call("Emulation.setDeviceMetricsOverride",viewport);
 
-    await navigate(cdp,"/admin/studio"); await waitForText(cdp,"Runeforge Studio Access"); await login(cdp);
+    await navigate(cdp,"/admin/studio"); await waitForText(cdp,"Acesso administrativo"); await login(cdp);
     await navigate(cdp,"/admin/studio/identity"); await waitForText(cdp,"Autenticação & Provedores"); await waitForText(cdp,"Google Client ID"); await waitForText(cdp,"Resend API Key");
     const studio=await capture(cdp,"59-studio-identity-provider-vault.png","Studio → Identity/Auth provider vault");
     const studioText=normalizeText(studio.bodyText);
