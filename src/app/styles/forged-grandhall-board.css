@@ -356,3 +356,47 @@
  background:radial-gradient(ellipse at 50% 43%,rgba(var(--grandhall-phase),.11),transparent 64%),linear-gradient(180deg,rgba(11,18,20,.20),rgba(8,12,16,.36))!important;
 }
 .tcg-arena[data-board-skin="grandhall"] .card-shell[data-card-state="dimmed"] {opacity:.73!important;filter:saturate(.68)!important;}
+
+/* A live Commander match opens on the actual table, not the waiting-room
+   summary. All existing summaries and controls remain in the document. */
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-shell {
+ max-width:1600px;padding:10px 12px 24px;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading {
+ display:flex;align-items:center;gap:12px;padding:8px 12px;border-color:#94764e77;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading h1 {
+ margin:0;font-size:20px;line-height:1.1;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading > p:first-child {font-size:9px;letter-spacing:.1em;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading > p:last-child {margin:0;font-size:10px;line-height:1.3;max-width:66ch;color:#b5bdc7;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-room {
+ grid-template-columns:minmax(0,1fr)!important;margin-top:7px;gap:7px;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-controls {
+ order:-1;display:flex;justify-content:space-between;align-items:center;padding:7px 12px;
+ border-color:#ab895344;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-controls h3 {font-size:11px;color:#c7b48c;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-controls button {margin:0;color:#e2c98f;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-room-main {
+ display:flex;flex-direction:column;min-width:0;padding:7px;border-color:#aa8b5544;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading {
+ padding:4px 7px;order:0;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading h2 {font-size:15px;margin:2px 0;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading p {font-size:9px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-game {
+ order:1;margin:0;padding:6px;border:0;min-width:0;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-summary {
+ order:2;margin:12px 6px 4px;gap:8px;
+}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-summary article {min-height:0;padding:10px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-game [data-commander-battlefield] {margin-top:0;}
+@media(max-width:700px){
+ .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading {flex-wrap:wrap;gap:5px;}
+ .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading > p:last-child {font-size:9px;}
+ .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-shell {padding:5px;}
+}

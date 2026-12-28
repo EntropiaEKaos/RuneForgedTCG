@@ -347,9 +347,9 @@ export default function CommanderClient(){
     });
   }
 
-  return <main className="min-h-screen bg-[#06090e] text-slate-100">
-    <div className="mx-auto max-w-[1500px] px-5 py-8">
-      <header className="border-b border-white/10 pb-6">
+  return <main className="grandhall-commander-client min-h-screen bg-[#06090e] text-slate-100" data-commander-room-state={room?.state??"lobby"}>
+    <div className="grandhall-commander-shell mx-auto max-w-[1500px] px-5 py-8">
+      <header className="grandhall-commander-heading border-b border-white/10 pb-6">
         <p className="text-[10px] font-black uppercase tracking-[.3em] text-amber-200/55">FORGED · EXPERIMENTAL MULTIPLAYER</p>
         <h1 className="mt-2 text-4xl font-black text-[#f1dfb5]">Commander 4P Alpha</h1>
         <p className="mt-3 max-w-4xl text-sm text-slate-400">Modo separado do 1v1: quatro jogadores reais, 60 cartas + 1 General, Nexus 30, combate dividido, prioridade circular e stack LIFO com reações Fast/Burst. Ranked e o motor 1v1 permanecem isolados.</p>
@@ -357,13 +357,13 @@ export default function CommanderClient(){
       {error&&<div className="mt-5 border border-red-400/25 bg-red-950/20 p-3 text-sm text-red-200">{error}</div>}
       {resyncing&&<div className="mt-5 border border-cyan-300/20 bg-cyan-950/20 p-3 text-sm text-cyan-100">Reconectando ao estado autoritativo da partida…</div>}
 
-      {room ? <section className="mt-7 grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
-        <div className="border border-white/10 bg-white/[.025] p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      {room ? <section className="grandhall-commander-room mt-7 grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
+        <div className="grandhall-commander-room-main border border-white/10 bg-white/[.025] p-6">
+          <div className="grandhall-room-heading flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs uppercase tracking-[.2em] text-slate-500">Sala {room.code}</p><h2 className="mt-1 text-2xl font-black">{room.state==="playing"?"Partida 4P iniciada":"Lobby 4P"}</h2></div>
             <span className="border border-amber-200/20 px-3 py-2 text-xs font-black uppercase text-amber-100">{room.state} · v{room.version}</span>
           </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="grandhall-room-summary mt-6 grid gap-4 md:grid-cols-2">
             {[0,1,2,3].map(seatIndex=>{
               const seat=room.seats.find(item=>item.seat===seatIndex);
               const runtime=combat?.seats.find(item=>item.seat===seatIndex);
@@ -375,7 +375,7 @@ export default function CommanderClient(){
               </article>
             })}
           </div>
-          {room.state==="playing"&&<div className="mt-5 border border-white/10 p-4">
+          {room.state==="playing"&&<div className="grandhall-room-game mt-5 border border-white/10 p-4">
             {combat?<><CommanderBattlefield4P
               room={room}
               combat={combat}
@@ -521,7 +521,7 @@ export default function CommanderClient(){
             <p className="mt-3 text-xs text-slate-500">Comandos enviados com revisionamento autoritativo; ações fora de prioridade, turno ou timing são recusadas pelo servidor.</p></>:<><p className="text-sm">Rodada <b>{room.round}</b> · compatibilidade de sala anterior.</p>{room.viewerSeat===room.activeSeat&&<button className="btn-primary mt-3" disabled={busy} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"pass-turn"})}>Passar turno</button>}</>}
           </div>}
         </div>
-        <aside className="border border-white/10 bg-black/20 p-5">
+        <aside className="grandhall-room-controls border border-white/10 bg-black/20 p-5">
           <h3 className="font-black">Controles do lobby</h3>
           {room.state==="waiting"&&<>
             <button className="btn-primary mt-4 w-full" disabled={busy||room.viewerSeat==null} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"ready",ready:!room.seats.find(s=>s.seat===room.viewerSeat)?.ready})}>{room.seats.find(s=>s.seat===room.viewerSeat)?.ready?"Retirar ready":"Estou pronto"}</button>
