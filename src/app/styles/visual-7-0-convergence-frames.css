@@ -125,3 +125,13 @@
 @media(max-width:340px) {
   .convergence-inspection-card-preview {flex:none;}
 }
+
+/* Preserve the certified desktop 1v1 Full Art border geometry. The illustrated
+   texture remains above the art and the original 3px physical rim makes it
+   visible at notebook density without changing the card's outer hitbox. */
+@media(min-width:901px) {
+  .tcg-arena .card-shell.card-atelier[data-card-presentation="full-art"][data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] {
+    border-width:3px!important;
+    border-color:var(--cf-metal)!important;
+  }
+}
