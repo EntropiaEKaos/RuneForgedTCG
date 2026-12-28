@@ -82,9 +82,14 @@ export default function Tooltip({ content, children, disabled, selected = false,
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
+    // Do not retain stale viewport coordinates after phone rotation.
+    window.addEventListener("resize", close);
+    window.addEventListener("orientationchange", close);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("orientationchange", close);
     };
   }, [close, pos]);
 

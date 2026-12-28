@@ -90,9 +90,12 @@ import { readFileSync } from "node:fs";
 // vector ornaments and presentation-only family labels. Existing dimensions,
 // cosmetics, card identity, targeting handlers and rules are preserved. Full CI,
 // desktop and mobile browser evidence remain mandatory before promotion.
+// Landscape boundary break-glass 2026-12-28: move the existing portrait gate
+// from BattleView to the shared game route boundary; mount state and rules unchanged.
+// Both gameplay modes receive safe orientation fallback and browser E2E gates.
 const FROZEN_VISUAL_BLOBS: Record<string, string> = {
   "src/app/layout.tsx": "c7517c26443c694969ce8163209e4a4497c04421",
-  "src/app/play/BattleView.tsx": "1cefd9c0041faf44ea285a504b623e291b79b27f",
+  "src/app/play/BattleView.tsx": "65295268c24a5df817d83ee7e3984518f6abc406",
   "src/components/CardView.tsx": "ef0eedabc78d81f89ddf1e9454ef75fb46458ea8",
   "src/components/game/ArenaIdentity.tsx": "6cf2a95b90f6fa49ed3ebd6b90938e07f1368cbb",
   "src/app/styles/visual-3-0-battlefield-cinematic.css": "3bf86d3b3729265db77b7ec8c92f58ae8a6bb04b",

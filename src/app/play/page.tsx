@@ -1,3 +1,4 @@
+import { GameLandscapeBoundary } from "@/components/game/MobileLandscapeGate";
 import PlayEntryClient from "./PlayEntryClient";
 import { PRODUCT_BRAND } from "@/lib/product-brand";
 
@@ -7,5 +8,5 @@ export const metadata = {
 };
 
 export default function PlayPage() {
-  return <PlayEntryClient />;
+  return <GameLandscapeBoundary><PlayEntryClient /></GameLandscapeBoundary>;
 }

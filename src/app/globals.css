@@ -204,12 +204,13 @@ h1, h2, h3, .font-display {
 }
 
 
-/* FORGED 1v1: portrait phones cannot operate the landscape battlefield.
-   CSS-only gating avoids resetting React match state on rotation. */
+/* FORGED game routes: portrait touchscreens retain the same mounted state.
+   CSS paints a safe pre-hydration gate; the shared boundary also makes gameplay inert. */
 /* Keep the rotation gate hidden even when generic arena child layout rules set display. */
-.tcg-arena > .forged-mobile-landscape-gate { display: none !important; }
+.forged-game-viewport { display: contents; }
+.forged-mobile-landscape-gate { display: none !important; }
 @media (orientation: portrait) and (max-width: 900px) and (pointer: coarse) {
-  .tcg-arena .forged-mobile-landscape-gate {
+  .forged-mobile-landscape-gate {
     position: fixed;
     inset: 0;
     z-index: 2147483647;
@@ -220,13 +221,16 @@ h1, h2, h3, .font-display {
     background: radial-gradient(ellipse at 50% 30%, #24324b, #070b14 75%);
     color: #f8fafc;
     text-align: center;
-    touch-action: none;
+    touch-action: pan-y;
     overscroll-behavior: contain;
   }
   .forged-mobile-landscape-gate__content { max-width: 360px; display: grid; justify-items: center; gap: 14px; }
   .forged-mobile-landscape-gate__content strong { color: #fbbf24; letter-spacing: .35em; font-size: 1.15rem; }
   .forged-mobile-landscape-gate__content h2 { margin: 0; font-size: clamp(1.5rem, 7vw, 2.25rem); font-weight: 800; }
   .forged-mobile-landscape-gate__content p { margin: 0; color: #cbd5e1; font-size: 1rem; line-height: 1.6; }
+  .forged-landscape-button { min-height:48px; width:min(100%,320px); padding:10px 18px; border:1px solid #f1d38c; border-radius:10px; background:linear-gradient(120deg,#f0ce82,#92702d); color:#100e09; font-weight:900; box-shadow:0 8px 25px #0008; }
+  .forged-landscape-button:focus-visible {outline:3px solid #fff;outline-offset:3px;}
+  .forged-landscape-hint {font-size:.85rem!important;color:#f6d68e!important;}
   .forged-mobile-landscape-gate__icon { display: grid; place-items: center; width: 92px; height: 92px; border: 2px solid #fbbf24; border-radius: 20px; font-size: 4rem; color: #fbbf24; transform: rotate(-90deg); }
 }
 

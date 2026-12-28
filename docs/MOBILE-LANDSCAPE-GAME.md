@@ -1,0 +1,8 @@
+# Modo paisagem em navegadores móveis
+O mesmo limite de orientação protege as rotas de jogo /play e /commander, antes do início e durante partidas, incluindo Commander clássico, Academia, Duel e Archenemy. Em telas touch estreitas na vertical a camada de orientação cobre o viewport e o conteúdo do jogo permanece montado, mas inerte. Girar fisicamente para a horizontal restaura a mesma sessão, sala, deck e seleção, sem simular mudança de estado do motor.
+
+O botão "Abrir em modo paisagem" tenta fullscreen e Screen Orientation lock apenas mediante gesto do jogador. O suporte difere por dispositivo, navegador e preferência do sistema; a recusa ou ausência da API deixa o aviso de rotação manual. Sair da rota libera o lock/fullscreen iniciado pelo jogo. Não se força o sistema operacional por um truque CSS. Em partida online o relógio continua autoritativo, mesmo quando a tela está vertical. Tooltips fecham ao girar, evitando coordenadas fora do viewport.
+
+1v1 usa o layout paisagem certificado com gaveta de mão, alvos e botões visíveis. O Commander mantém quatro assentos, câmera Mesa / Stack / Meu campo e navegação horizontal/vertical interna; a barra de ações fica acessível na paisagem curta, sem reduzir cartas a ícones. O fluxo e as regras não mudam.
+
+Certificação: verificar 390×844 bloqueado na entrada e durante o jogo, 844×390 após girar, mesma sala montada, mão e barra utilizáveis, tooltip de toque contido na tela, nenhuma rolagem horizontal do documento. Certificação desktop 1280×720, 1440×900 e 1920×1080 continua obrigatória. A emulação Chromium verifica o fallback e os layouts; suporte de lock real depende do dispositivo, não substitui teste em hardware iOS/Android.

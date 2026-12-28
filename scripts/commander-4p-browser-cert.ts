@@ -396,18 +396,28 @@ async function certifyNotebookTable(browser:Browser,manifest:any[]){
   await browser.cdp.call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await browser.cdp.call("Emulation.setTouchEmulationEnabled",{enabled:true});
   await settle(browser.cdp);
+  const portrait=await waitUntil(()=>evaluate<any>(browser.cdp,`(()=>{const e=document.querySelector('[data-forged-landscape-gate]'),g=document.querySelector('[data-forged-game-viewport]');if(!e||!g||!g.inert||getComputedStyle(e).display==='none')return null;const r=e.getBoundingClientRect(),hit=document.elementFromPoint(innerWidth/2,innerHeight/2);return {covers:r.left<=1&&r.top<=1&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1,intercepts:e.contains(hit)||hit===e,gameMounted:Boolean(document.querySelector('[data-commander-table-layout="fit"]')),room:document.querySelector('.grandhall-room-heading p')?.textContent}})()`),"Commander portrait gate",5000);
+  assert.ok(portrait.covers&&portrait.intercepts&&portrait.gameMounted,"portrait must block input without unmounting the live room");
+  if(browser.label==="p1")await capture(browser,"commander-portrait-rotation-gate.png","Commander blocks portrait without leaving the match",manifest);
+  await browser.cdp.call("Emulation.setDeviceMetricsOverride",{width:844,height:390,deviceScaleFactor:1,mobile:true});
+  await settle(browser.cdp);
+  await waitUntil(()=>evaluate(browser.cdp,`(()=>{const e=document.querySelector('[data-forged-landscape-gate]'),g=document.querySelector('[data-forged-game-viewport]');return Boolean(e&&g&&!g.inert&&getComputedStyle(e).display==='none'&&document.querySelector('.grandhall-room-heading p')?.textContent===${JSON.stringify(portrait.room)})})()`),"Commander landscape resumes same room",5000);
   await clickText(browser.cdp,"Meu campo",true);
-  await sleep(500);
+  await sleep(650);
   const mobile=await evaluate<any>(browser.cdp,`(()=>{
     const b=document.querySelector('[data-commander-table-layout="fit"]');
     const h=b.querySelector('[data-commander-own-hand]').getBoundingClientRect();
     const r=b.getBoundingClientRect();
-    return {innerWidth,docWidth:document.documentElement.scrollWidth,tableWidth:b.scrollWidth,clientWidth:b.clientWidth,scrollLeft:b.scrollLeft,ownHandLeft:h.left,ownHandRight:h.right,boardLeft:r.left,boardRight:r.right}
+    const toolbar=b.querySelector('.commander-table-toolbar').getBoundingClientRect();const hit=[...b.querySelectorAll('.commander-table-toolbar button')].filter(x=>!x.disabled).every(x=>{const rr=x.getBoundingClientRect();const target=document.elementFromPoint(rr.left+rr.width/2,rr.top+rr.height/2);return x.contains(target)||target===x;});
+    return {innerWidth,innerHeight,docWidth:document.documentElement.scrollWidth,tableWidth:b.scrollWidth,clientWidth:b.clientWidth,tableHeight:b.scrollHeight,clientHeight:b.clientHeight,scrollLeft:b.scrollLeft,scrollTop:b.scrollTop,ownHandLeft:h.left,ownHandRight:h.right,ownHandTop:h.top,ownHandBottom:h.bottom,boardLeft:r.left,boardRight:r.right,boardTop:r.top,boardBottom:r.bottom,toolbarTop:toolbar.top,toolbarBottom:toolbar.bottom,toolbarHit:hit,seats:b.querySelectorAll('[data-commander-seat]').length}
   })()`);
   assert.ok(mobile.docWidth<=mobile.innerWidth+2,"mobile document overflow");
   assert.ok(mobile.tableWidth>mobile.clientWidth&&mobile.scrollLeft>0,"mobile camera must pan within the table");
   assert.ok(mobile.ownHandLeft<mobile.boardRight&&mobile.ownHandRight>mobile.boardLeft,"mobile camera must frame own hand");
-  await capture(browser,`commander-${browser.label}-mobile.png`,`Commander ${browser.label} mobile own field navigation`,manifest);
+  assert.ok(mobile.ownHandTop<Math.min(mobile.boardBottom,mobile.innerHeight)&&mobile.ownHandBottom>mobile.toolbarBottom,"landscape camera must expose own hand vertically");
+  assert.ok(mobile.toolbarTop>=0&&mobile.toolbarBottom<=mobile.innerHeight+1&&mobile.toolbarHit,"landscape Commander controls must remain hit-testable");
+  assert.equal(mobile.seats,4,"landscape retains all 4 seats");
+  await capture(browser,`commander-${browser.label}-mobile.png`,`Commander ${browser.label} landscape mobile own field navigation`,manifest);
   if (browser.label==="p1") {
     const point=await evaluate<any>(browser.cdp,`(()=>{const candidates=[...document.querySelectorAll('[data-commander-own-hand] .commander-card-inspect')];for(const e of candidates){const r=e.getBoundingClientRect();const x=Math.min(innerWidth-8,Math.max(8,r.left+r.width/2)),y=Math.min(innerHeight-8,Math.max(8,r.top+r.height/2));const hit=document.elementFromPoint(x,y);if(e.contains(hit))return {x,y};}return null;})()`);
     assert.ok(point,"mobile own hand must expose a touch target");
@@ -420,7 +430,7 @@ async function certifyNotebookTable(browser:Browser,manifest:any[]){
     await browser.cdp.call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
     await browser.cdp.call("Input.dispatchKeyEvent",{type:"keyUp",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
   }
-  manifest.push({mobile:browser.label,...mobile});
+  manifest.push({mobile:browser.label,portrait,...mobile});
   await browser.cdp.call("Emulation.setTouchEmulationEnabled",{enabled:false});
   await browser.cdp.call("Emulation.setDeviceMetricsOverride",viewport);
 }
@@ -868,11 +878,6 @@ async function main(){
     let rooms=validateFourClientProjection(responses,"initial Commander battlefield");
     const initialRevision=rooms[0].combat.revision;
 
-    for(let i=0;i<browsers.length;i++){
-      await capture(browsers[i],`${63+i}-commander-4p-seat-${i+1}.png`,`Commander live battlefield viewer P${i+1}`,manifest);
-      await certifyNotebookTable(browsers[i],manifest);
-    }
-
     const holders:number[]=[];
     for(let pass=0;pass<4;pass++){
       rooms=responses.map((response)=>response.body.room);
@@ -897,6 +902,14 @@ async function main(){
     const settledRevision=finalRooms[0].combat.revision;
     assert.equal(settledRevision,initialRevision+4,"four browser passes must commit four authoritative revisions");
     assert.equal(new Set(finalRooms.map((room)=>room.combat.revision)).size,1,"all four clients must converge on the settled revision");
+
+    // Run layout/rotation evidence after the real four-seat priority cycle.
+    // The full multi-viewport capture can exceed a playing timeout; do not
+    // make screenshots consume the authoritative timer being tested.
+    for(let i=0;i<browsers.length;i++){
+      await capture(browsers[i],`${63+i}-commander-4p-seat-${i+1}.png`,`Commander live battlefield viewer P${i+1}`,manifest);
+      await certifyNotebookTable(browsers[i],manifest);
+    }
 
     const reactionFixture=await seedCommanderReactionFixture(roomCode,loadout);
     responses=await waitForAllRoomVersion(browsers,roomCode,reactionFixture.revision,20_000);

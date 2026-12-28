@@ -471,7 +471,7 @@ export default function CommanderBattlefield4P({
     const root=battlefieldScrollRef.current;
     if(!root)return;
     if(target==="table"){
-      root.scrollTo({left:Math.max(0,(root.scrollWidth-root.clientWidth)/2),behavior:"smooth"});
+      root.scrollTo({left:Math.max(0,(root.scrollWidth-root.clientWidth)/2),top:0,behavior:"smooth"});
       return;
     }
     const selector=target==="stack"
@@ -510,7 +510,7 @@ export default function CommanderBattlefield4P({
       >{level}%</button>)}
       {toolbar&&<div className="commander-primary-controls">{toolbar}</div>}
     </div>
-    <p className="commander-pan-hint">Deslize para os lados para ver os adversários. Use Mesa, Stack e Meu campo para navegar.</p>
+    <p className="commander-pan-hint">Deslize a mesa para ver os adversários. Use Mesa, Stack e Meu campo para navegar.</p>
     <AttackOverlay combat={combat} viewer={viewer}/>
     <CommanderPhaserRuntime
       combat={{

@@ -289,6 +289,11 @@ async function main() {
     await cdp.call("Runtime.enable");
     await setViewport(cdp, viewports[0]);
     try {
+      // The route must block portrait before matchmaking or deck selection.
+      await navigate(cdp, "/play");
+      const entryGate = await waitUntil(() => evaluate(cdp, `(()=>{const e=document.querySelector('[data-forged-landscape-gate]'),g=document.querySelector('[data-forged-game-viewport]');return !!e&&!!g&&getComputedStyle(e).display!=='none'&&g.inert&&Boolean(e.querySelector('button'))})()`),"portrait entry landscape gate");
+      assert.ok(entryGate,"portrait must be blocked prior to the 1v1 match");
+      await setViewport(cdp, viewports[1]);
       await enterTrainingBattle(cdp);
       await ensureEnabledBattlefieldAction(cdp);
       const report = [];
@@ -297,15 +302,17 @@ async function main() {
         // Portrait intentionally shows a rotation gate. Validate the gate itself;
         // do not require interaction with controls that are correctly blocked behind it.
         if (viewport.name === "portrait") {
-          const gate = await evaluate(cdp, `(()=>{const e=document.querySelector('.forged-mobile-landscape-gate');if(!e)return{present:false};const r=e.getBoundingClientRect();const h=document.elementFromPoint(innerWidth/2,innerHeight/2);return{present:true,visible:getComputedStyle(e).display!=='none',coversViewport:r.left<=1&&r.top<=1&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1,interceptsTouch:h===e||e.contains(h)}})()`);
+          const gate = await evaluate(cdp, `(()=>{const e=document.querySelector('.forged-mobile-landscape-gate');if(!e)return{present:false};const r=e.getBoundingClientRect();const h=document.elementFromPoint(innerWidth/2,innerHeight/2);return{present:true,visible:getComputedStyle(e).display!=='none',coversViewport:r.left<=1&&r.top<=1&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1,interceptsTouch:h===e||e.contains(h),inert:document.querySelector("[data-forged-game-viewport]")?.inert}})()`);
           assert.equal(gate.present, true, "portrait: rotation gate must exist");
           assert.equal(gate.visible, true, "portrait: rotation gate must be visible");
           assert.equal(gate.coversViewport, true, "portrait: rotation gate must cover the battlefield");
           assert.equal(gate.interceptsTouch, true, "portrait: rotation gate must intercept touches");
+          assert.equal(gate.inert, true,"portrait: gameplay must be inert while rotating");
           await capture(cdp, `battlefield-mobile-${viewport.name}-rotation-gate-${viewport.width}x${viewport.height}.png`);
           report.push({ viewport, rotationGate: gate });
           continue;
         }
+        await waitUntil(() => evaluate(cdp,`(()=>{const e=document.querySelector('[data-forged-landscape-gate]'),g=document.querySelector('[data-forged-game-viewport]');return e&&g&&getComputedStyle(e).display==='none'&&!g.inert&&Boolean(document.querySelector('.tcg-arena'))})()`),"landscape resumes the mounted 1v1 board");
         await ensureHandState(cdp, false);
         const collapsed = await collectEvidence(cdp);
         assertCollapsedEvidence(collapsed, viewport);

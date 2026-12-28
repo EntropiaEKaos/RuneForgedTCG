@@ -512,3 +512,48 @@
 [data-commander-table-layout="fit"] .commander-card-inspect:focus-visible {outline:2px solid #f6d68e;outline-offset:-2px;}
 [data-commander-table-layout="fit"] .commander-card-inspect > .card-shell:disabled {pointer-events:none;}
 [data-commander-table-layout="fit"] [data-commander-stack-depth] > div:last-child {color:#aeb4c0;}
+
+/* Landscape handheld Commander: pan a real table, never scale away cards or
+   action hitboxes. Sticky controls remain reachable while the table pans. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px) and (max-width:1100px) {
+  .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-shell {
+    padding:3px max(6px,env(safe-area-inset-right)) 8px max(6px,env(safe-area-inset-left));
+  }
+  .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-room,
+  .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-room-main {min-width:0;}
+  [data-commander-table-layout="fit"] {
+    max-width:100%;
+    max-height:calc(100dvh - 54px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    overflow:auto!important; overscroll-behavior:contain;
+    touch-action:pan-x pan-y;
+    scrollbar-width:thin;
+    scroll-padding-top:80px;
+  }
+  [data-commander-table-layout="fit"] .commander-table-toolbar {
+    top:0;left:0;position:sticky;
+    width:min(100%,calc(100vw - 40px))!important;
+    margin-bottom:2px;gap:2px;padding:3px;
+    align-items:center;background:#0b151def;
+  }
+  [data-commander-table-layout="fit"] .commander-table-toolbar > button {
+    font-size:9px;min-height:36px;padding:4px 7px;
+  }
+  [data-commander-table-layout="fit"] .commander-primary-controls {
+    flex:1 1 360px;min-width:0;width:auto;max-width:100%;margin-left:0;
+  }
+  [data-commander-table-layout="fit"] .commander-action-buttons {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:3px;
+  }
+  [data-commander-table-layout="fit"] .commander-action-buttons > button {
+    min-width:0;min-height:38px;font-size:10px;padding:3px 4px;
+    white-space:normal;line-height:1.15;
+  }
+  [data-commander-table-layout="fit"] .commander-pan-hint {font-size:9px;margin:2px 0 4px;}
+  [data-commander-table-layout="fit"] .commander-fit-grid {scroll-margin-top:80px;}
+  [data-commander-table-layout="fit"] [data-commander-seat],
+  [data-commander-table-layout="fit"] [data-commander-stack-depth] {scroll-margin-top:76px;}
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px) and (max-width:680px) {
+  [data-commander-table-layout="fit"] .commander-action-buttons {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
