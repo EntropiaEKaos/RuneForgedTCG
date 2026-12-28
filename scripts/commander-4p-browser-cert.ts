@@ -355,6 +355,99 @@ async function capture(browser:Browser,filename:string,stage:string,manifest:any
   manifest.push({browser:browser.label,stage,file:filename,...metrics});
 }
 
+/** Every seated player must see the complete physical table at default zoom,
+ * on both common notebook viewports. Rectangles distinguish real visibility
+ * from merely mounted nodes in a horizontally or vertically clipped grid. */
+async function certifyNotebookTable(browser:Browser,manifest:any[]){
+  for(const size of [{width:1366,height:768},{width:1280,height:720}]){
+    await browser.cdp.call("Emulation.setDeviceMetricsOverride",{...viewport,...size});
+    await evaluate(browser.cdp,"window.scrollTo(0,0)");
+    await settle(browser.cdp);
+    const metrics=await evaluate<any>(browser.cdp,`(()=>{
+      const board=document.querySelector('[data-commander-table-layout="fit"]');
+      const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
+      const items=[...board.querySelectorAll('[data-commander-seat],[data-commander-general-zone],[data-commander-deck],[data-commander-graveyard],[data-commander-stack-depth],[data-commander-own-hand],.grandhall-seat-resources,.commander-action-buttons')].map(e=>({name:e.getAttribute('data-commander-position')||e.getAttributeNames().find(k=>k.startsWith('data-commander'))||e.className,...rect(e)}));
+      return {zoom:board.getAttribute('data-commander-camera-zoom'),board:rect(board),items,positions:[...board.querySelectorAll('[data-commander-position]')].map(e=>e.getAttribute('data-commander-position')),hand:board.querySelectorAll('[data-commander-hand-instance]').length,scrollWidth:document.documentElement.scrollWidth,innerWidth,innerHeight}
+    })()`);
+    assert.equal(metrics.zoom,"90");
+    assert.deepEqual(metrics.positions.sort(),["bottom","left","right","top"]);
+    assert.ok(metrics.hand>0,"own hand must have actual card instances");
+    assert.equal(metrics.scrollWidth<=metrics.innerWidth+2,true,"notebook must not overflow horizontally");
+    for(const item of [metrics.board,...metrics.items]){
+      assert.ok(item.width>0&&item.height>0&&item.left>=-1&&item.top>=-1&&item.right<=size.width+1&&item.bottom<=size.height+1,`P ${browser.label} ${size.width}x${size.height}: clipped ${JSON.stringify(item)}`);
+    }
+    const filename=`commander-${browser.label}-${size.width}x${size.height}.png`;
+    await capture(browser,filename,`Commander ${browser.label} fully visible ${size.width}x${size.height}`,manifest);
+    if(browser.label==="p1"){
+      const point=await evaluate<any>(browser.cdp,`(()=>{const e=document.querySelector('[data-commander-own-hand] .commander-card-inspect');const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,name:e.getAttribute('aria-label').replace('Inspecionar ','')}})()`);
+      await browser.cdp.call("Input.dispatchMouseEvent",{type:"mouseMoved",x:point.x,y:point.y});
+      const tip=await waitUntil(()=>evaluate<any>(browser.cdp,`(()=>{const e=document.querySelector('[data-tooltip-panel="true"]');if(!e)return null;const r=e.getBoundingClientRect();return {name:e.innerText,left:r.left,top:r.top,right:r.right,bottom:r.bottom}})()`),"private hand tooltip",4500);
+      assert.ok(tip.name.includes(point.name),"tooltip must contain the actual card name");
+      assert.ok(tip.left>=0&&tip.top>=0&&tip.right<=size.width&&tip.bottom<=size.height,"tooltip must fit viewport");
+      await capture(browser,`commander-p1-tooltip-${size.width}x${size.height}.png`,`Private hand tooltip ${size.width}x${size.height}`,manifest);
+      await browser.cdp.call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+      await browser.cdp.call("Input.dispatchKeyEvent",{type:"keyUp",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+      await browser.cdp.call("Input.dispatchMouseEvent",{type:"mouseMoved",x:4,y:4});
+    }
+    manifest.push({notebook:browser.label,...metrics});
+  }
+  // Mobile deliberately pans a readable tabletop rather than reducing all
+  // four players to miniature cards. Camera buttons remain touch accessible.
+  await browser.cdp.call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await browser.cdp.call("Emulation.setTouchEmulationEnabled",{enabled:true});
+  await settle(browser.cdp);
+  await clickText(browser.cdp,"Meu campo",true);
+  await sleep(500);
+  const mobile=await evaluate<any>(browser.cdp,`(()=>{
+    const b=document.querySelector('[data-commander-table-layout="fit"]');
+    const h=b.querySelector('[data-commander-own-hand]').getBoundingClientRect();
+    const r=b.getBoundingClientRect();
+    return {innerWidth,docWidth:document.documentElement.scrollWidth,tableWidth:b.scrollWidth,clientWidth:b.clientWidth,scrollLeft:b.scrollLeft,ownHandLeft:h.left,ownHandRight:h.right,boardLeft:r.left,boardRight:r.right}
+  })()`);
+  assert.ok(mobile.docWidth<=mobile.innerWidth+2,"mobile document overflow");
+  assert.ok(mobile.tableWidth>mobile.clientWidth&&mobile.scrollLeft>0,"mobile camera must pan within the table");
+  assert.ok(mobile.ownHandLeft<mobile.boardRight&&mobile.ownHandRight>mobile.boardLeft,"mobile camera must frame own hand");
+  await capture(browser,`commander-${browser.label}-mobile.png`,`Commander ${browser.label} mobile own field navigation`,manifest);
+  manifest.push({mobile:browser.label,...mobile});
+  await browser.cdp.call("Emulation.setTouchEmulationEnabled",{enabled:false});
+  await browser.cdp.call("Emulation.setDeviceMetricsOverride",viewport);
+}
+
+async function clickPrivateHandAction(browser:Browser,name:string){
+  const point=await waitUntil(()=>evaluate<any>(browser.cdp,`(()=>{
+    const b=[...document.querySelectorAll('[data-commander-own-hand] button.commander-hand-play')].find(e=>(e.getAttribute('aria-label')||'').endsWith(': '+${JSON.stringify(name)}));
+    if(!b||b.disabled)return null;
+    b.scrollIntoView({block:'nearest',inline:'nearest'});
+    const r=b.getBoundingClientRect();
+    const x=r.left+r.width/2,y=r.top+r.height/2;
+    return document.elementFromPoint(x,y)===b?{x,y}:null;
+  })()`),`direct private-hand action for ${name}`,15000);
+  await browser.cdp.call("Input.dispatchMouseEvent",{type:"mouseMoved",x:point.x,y:point.y});
+  await browser.cdp.call("Input.dispatchMouseEvent",{type:"mousePressed",x:point.x,y:point.y,button:"left",clickCount:1});
+  await browser.cdp.call("Input.dispatchMouseEvent",{type:"mouseReleased",x:point.x,y:point.y,button:"left",clickCount:1});
+}
+
+async function certifyStackNotebook(browser:Browser,manifest:any[]){
+  await waitUntil(()=>evaluate<boolean>(browser.cdp,"Number(document.querySelector('[data-commander-stack-depth]')?.getAttribute('data-commander-stack-depth'))>=3"),"three-item stack painted in the actual browser",10000);
+  await browser.cdp.call("Emulation.setDeviceMetricsOverride",{...viewport,width:1280,height:720});
+  await settle(browser.cdp);
+  await evaluate(browser.cdp,"window.scrollTo(0,0)");
+  const bounds=await evaluate<any>(browser.cdp,`(()=>{
+    const board=document.querySelector('[data-commander-table-layout="fit"]');
+    const stack=board.querySelector('[data-commander-stack-depth]');
+    const r=board.getBoundingClientRect();
+    const cards=[...stack.querySelectorAll('[data-commander-stack-item]')].map(e=>{const b=e.getBoundingClientRect();return {top:b.top,left:b.left,right:b.right,bottom:b.bottom}});
+    const seats=[...board.querySelectorAll('[data-commander-seat]')].map(e=>{const b=e.getBoundingClientRect();return {top:b.top,left:b.left,right:b.right,bottom:b.bottom}});
+    return {board:{top:r.top,left:r.left,bottom:r.bottom,right:r.right},depth:Number(stack.getAttribute('data-commander-stack-depth')),cards,seats}
+  })()`);
+  assert.ok(bounds.depth>=3,"must certify a populated three-item stack");
+  assert.equal(bounds.seats.length,4);
+  for(const r of [bounds.board,...bounds.cards,...bounds.seats])assert.ok(r.top>=-1&&r.left>=-1&&r.right<=1281&&r.bottom<=721,`reaction stack tabletop clipped: ${JSON.stringify(r)}`);
+  await capture(browser,"commander-reaction-three-stack-1280x720.png","Three-item authoritative reaction stack and four seats at notebook viewport",manifest);
+  manifest.push({reactionNotebook:bounds});
+  await browser.cdp.call("Emulation.setDeviceMetricsOverride",viewport);
+}
+
 async function waitForProcessExit(child:ChildProcess,timeoutMs:number){
   if(child.exitCode!=null||child.signalCode!=null)return true;
   return new Promise<boolean>((resolvePromise)=>{
@@ -765,6 +858,7 @@ async function main(){
 
     for(let i=0;i<browsers.length;i++){
       await capture(browsers[i],`${63+i}-commander-4p-seat-${i+1}.png`,`Commander live battlefield viewer P${i+1}`,manifest);
+      await certifyNotebookTable(browsers[i],manifest);
     }
 
     const holders:number[]=[];
@@ -801,7 +895,7 @@ async function main(){
     const sourceBrowser=browsers[0];
     await waitForCommanderUiAuthority(sourceBrowser,reactionFixture.revision,"yours",20_000);
     await waitForEnabledButton(sourceBrowser.cdp,loadout.reaction.source.name,15_000);
-    await clickText(sourceBrowser.cdp,loadout.reaction.source.name);
+    await clickPrivateHandAction(sourceBrowser,loadout.reaction.source.name);
     await waitForEnabledButton(sourceBrowser.cdp,"Nexus P2",15_000);
     await clickText(sourceBrowser.cdp,"Nexus P2",true);
 
@@ -817,7 +911,7 @@ async function main(){
     await waitForText(counterBrowser.cdp,"Janela de reação aberta",15_000);
     await capture(counterBrowser,"67-commander-4p-reaction-window-p2.png","Commander P2 authoritative reaction window",manifest);
     await waitForEnabledButton(counterBrowser.cdp,loadout.reaction.counter.name,15_000);
-    await clickText(counterBrowser.cdp,loadout.reaction.counter.name);
+    await clickPrivateHandAction(counterBrowser,loadout.reaction.counter.name);
     // Target the explicit stack-top control, not another button containing the spell name.
     await waitForEnabledButton(counterBrowser.cdp,"TOPO · "+loadout.reaction.source.name,15_000);
     await clickText(counterBrowser.cdp,"TOPO · "+loadout.reaction.source.name);
@@ -900,7 +994,9 @@ async function main(){
     assert.equal(rooms[0].combat.stack[1].id,chainCounterStackId,"P2 counter must remain between source and P3 answer");
     assert.equal(rooms[0].combat.stack[2].defId,loadout.reaction.counter.defId,"P3 Deny must be the LIFO top");
     assert.equal(rooms[0].combat.prioritySeat,3,"P3 counter-of-counter must hand priority to P4");
+    await waitForCommanderUiAuthority(browsers[3],counterOfCounterRevision,"yours",15000);
     await capture(browsers[3],"70-commander-4p-counter-chain-three-stack.png","Commander source + counter + counter-of-counter on real stack",manifest);
+    await certifyStackNotebook(browsers[3],manifest);
 
     const counterOfCounterHolders:number[]=[];
     for(let pass=0;pass<4;pass++){

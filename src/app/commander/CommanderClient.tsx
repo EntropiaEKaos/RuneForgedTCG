@@ -347,6 +347,37 @@ export default function CommanderClient(){
     });
   }
 
+  useEffect(()=>{
+    if(!pendingSpellInstanceId&&!pendingAbility)return;
+    document.querySelector<HTMLElement>("[data-commander-action-target]")?.scrollIntoView({block:"center",behavior:"auto"});
+  },[pendingSpellInstanceId,pendingAbility]);
+
+  function handAction(card:ProjectedCard){
+    if(!viewerRuntime)return {definition:undefined,canStage:false,reactive:false,needsTarget:false};
+    const definition=collection.find(item=>item.defId===card.defId);
+    const physical=["Unit","Enchantment","Artifact","Equipment","Sentinela"].includes(definition?.type||"");
+    const spell=definition?.type==="Spell"&&isFourPlayerSpellChainSupported(definition.spell);
+    const stageable=physical||spell;
+    const availableMana=(viewerRuntime.mana??0)+(cardCanUseSpellMana(definition)?(viewerRuntime.spellMana??0):0);
+    const affordable=(definition?.cost??0)<=availableMana;
+    const counterTargets=definition?legalCounterTargets(definition,stackItems):[];
+    const proactive=definition?.archetypeKey!=="trap";
+    const reactive=Boolean(spell&&definition?.speed&&stackTop&&stackTop.actionKind&&(stackTop.actionKind!=="spell"||definition.speed==="Burst")&&(definition.spell?.kind!=="negateSpell"||counterTargets.length>0));
+    const hasEquipmentTarget=definition?.type!=="Equipment"||(viewerRuntime?.battlefield||[]).some(object=>
+      ["unit","general","token"].includes(object.kind)&&Boolean(object.combat&&object.combat.health>0)&&object.equipment.length<2
+    );
+    const canStage=Boolean(stageable&&affordable&&hasEquipmentTarget&&((canPlayPhysicalCard&&proactive)||(viewerHasPriority&&viewerAlive&&reactive)));
+    const needsTarget=Boolean(
+      definition?.type==="Equipment"
+      || (spell&&definition?.spell&&(definition.spell.target==="spellOnStack"||UNIT_TARGETS.has(definition.spell.target)||PERMANENT_TARGETS.has(definition.spell.target)||GRAVEYARD_TARGETS.has(definition.spell.target)||definition.spell.kind==="damageNexus"||definition.spell.kind==="poison"||definition.spell.kind==="mill"))
+    );
+    return {definition,canStage,reactive,needsTarget};
+  }
+  const visibleHandActions=Object.fromEntries((viewerRuntime?.hand||[]).map(card=>{
+    const {definition,canStage,reactive,needsTarget}=handAction(card);
+    return [card.instanceId,{enabled:!busy&&canStage,label:reactive?"Responder":needsTarget?"Alvo":"Jogar",play:()=>void playHandCard(card,definition)}];
+  }));
+
   return <main className="grandhall-commander-client min-h-screen bg-[#06090e] text-slate-100" data-commander-room-state={room?.state??"lobby"}>
     <div className="grandhall-commander-shell mx-auto max-w-[1500px] px-5 py-8">
       <header className="grandhall-commander-heading border-b border-white/10 pb-6">
@@ -381,9 +412,20 @@ export default function CommanderClient(){
               combat={combat}
               collection={collection}
               busy={busy}
+              handActions={visibleHandActions}
+              toolbar={<div className="commander-action-buttons">
+              <button
+                className={viewerHasPriority?(priorityUrgent?"border border-rose-300/50 bg-rose-950/30 px-5 py-2.5 text-sm font-black text-rose-100 shadow-[0_0_22px_rgba(251,113,133,.12)]":"border border-cyan-300/35 bg-cyan-950/20 px-5 py-2.5 text-sm font-black text-cyan-100"):"btn-ghost"}
+                disabled={busy||!viewerHasPriority}
+                onClick={()=>void combatCommand("pass_priority")}
+              >{viewerReactionWindow?"Passar reação":"Passar prioridade"}{viewerHasPriority&&prioritySeconds!=null?` · ${prioritySeconds}s`:""}</button>
+              <button className="btn-ghost" disabled={busy||!canCastGeneral} onClick={()=>void combatCommand("cast_general")}>Conjurar General</button>
+              <button className="btn-primary" disabled={busy||!viewerIsActive||!viewerHasPriority||stackItems.length>0} onClick={()=>void combatCommand("end_turn")}>Encerrar turno</button>
+              <button className="border border-rose-400/25 px-3 py-2 text-xs font-black uppercase text-rose-200 disabled:opacity-30" disabled={busy||!viewerAlive} onClick={()=>void combatCommand("concede")}>Conceder partida</button>
+            </div>}
               onDeclareAttacker={(unitId,defendingSeat)=>combatCommand("declare_attacker",{unitId,defendingSeat})}
               onDeclareBlocker={(unitId,attackerId)=>combatCommand("declare_blocker",{unitId,attackerId})}
-            /><div className={`mb-4 mt-5 border p-3 ${priorityTone}`} data-commander-priority-state={viewerHasPriority?(priorityUrgent?"urgent":"yours"):"waiting"}>
+            /><div className={`commander-priority-detail mb-4 mt-5 border p-3 ${priorityTone}`} data-commander-priority-state={viewerHasPriority?(priorityUrgent?"urgent":"yours"):"waiting"}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <b className="text-xs uppercase tracking-[.18em]">{viewerHasPriority?"Sua prioridade":`Prioridade · ${priorityHolderName}`}</b>
@@ -442,23 +484,7 @@ export default function CommanderClient(){
               <div className="flex items-center justify-between gap-3"><b className="text-xs uppercase tracking-[.16em] text-slate-400">Sua mão</b><span className="text-[10px] text-slate-600">instâncias autoritativas</span></div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {viewerRuntime.hand.map(card=>{
-                  const definition=collection.find(item=>item.defId===card.defId);
-                  const physical=["Unit","Enchantment","Artifact","Equipment","Sentinela"].includes(definition?.type||"");
-                  const spell=definition?.type==="Spell"&&isFourPlayerSpellChainSupported(definition.spell);
-                  const stageable=physical||spell;
-                  const availableMana=(viewerRuntime.mana??0)+(cardCanUseSpellMana(definition)?(viewerRuntime.spellMana??0):0);
-                  const affordable=(definition?.cost??0)<=availableMana;
-                  const counterTargets=definition?legalCounterTargets(definition,stackItems):[];
-                  const proactive=definition?.archetypeKey!=="trap";
-                  const reactive=Boolean(spell&&definition?.speed&&stackTop&&stackTop.actionKind&&(stackTop.actionKind!=="spell"||definition.speed==="Burst")&&(definition.spell?.kind!=="negateSpell"||counterTargets.length>0));
-                  const hasEquipmentTarget=definition?.type!=="Equipment"||(viewerRuntime?.battlefield||[]).some(object=>
-                    ["unit","general","token"].includes(object.kind)&&Boolean(object.combat&&object.combat.health>0)&&object.equipment.length<2
-                  );
-                  const canStage=Boolean(stageable&&affordable&&hasEquipmentTarget&&((canPlayPhysicalCard&&proactive)||(viewerHasPriority&&viewerAlive&&reactive)));
-                  const needsTarget=Boolean(
-                    definition?.type==="Equipment"
-                    || (spell&&definition?.spell&&(definition.spell.target==="spellOnStack"||UNIT_TARGETS.has(definition.spell.target)||PERMANENT_TARGETS.has(definition.spell.target)||GRAVEYARD_TARGETS.has(definition.spell.target)||definition.spell.kind==="damageNexus"||definition.spell.kind==="poison"||definition.spell.kind==="mill"))
-                  );
+                  const {definition,canStage,reactive,needsTarget}=handAction(card);
                   return <button key={card.instanceId} className="border border-white/10 p-3 text-left text-xs disabled:cursor-not-allowed disabled:opacity-35" disabled={busy||!canStage} onClick={()=>void playHandCard(card,definition)}>
                     <b className="block text-slate-100">{definition?.name||card.defId}</b>
                     <span className="mt-1 block text-slate-500">{definition?.type||"carta"} · custo {definition?.cost??"?"}{cardCanUseSpellMana(definition)?" · usa ✦":""}{definition?.speed?` · ${definition.speed}`:""}</span>
@@ -466,7 +492,7 @@ export default function CommanderClient(){
                   </button>
                 })}
               </div>
-              {pendingAbility&&<div className="mt-4 border border-emerald-200/20 bg-emerald-100/[.04] p-3">
+              {pendingAbility&&<div data-commander-action-target className="mt-4 border border-emerald-200/20 bg-emerald-100/[.04] p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div><b className="text-xs uppercase tracking-[.16em] text-emerald-100">Ativar habilidade</b><p className="mt-1 text-xs text-slate-400">{pendingAbility.modeDescription||pendingAbility.description}</p></div>
                   <button className="text-xs text-slate-500 underline" onClick={()=>{setPendingAbility(null);setAbilityDiscardIds([])}}>Cancelar</button>
@@ -485,7 +511,7 @@ export default function CommanderClient(){
                   {!pendingBoardTargets.length&&<p className="text-xs text-slate-500">Nenhum alvo legal no battlefield.</p>}
                 </div>:<button className="btn-primary mt-3" disabled={busy||abilityDiscardIds.length!==pendingAbility.discardCount} onClick={()=>void activateAbility(pendingAbility)}>Confirmar ativação</button>}
               </div>}
-              {pendingSpell&&pendingSpellDef&&<div className="mt-4 border border-amber-200/20 bg-amber-100/[.04] p-3">
+              {pendingSpell&&pendingSpellDef&&<div data-commander-action-target className="mt-4 border border-amber-200/20 bg-amber-100/[.04] p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div><b className="text-xs uppercase tracking-[.16em] text-amber-100">Alvo da carta</b><p className="mt-1 text-xs text-slate-400">{pendingSpellDef.name}</p></div>
                   <button className="text-xs text-slate-500 underline" onClick={()=>setPendingSpellInstanceId(null)}>Cancelar</button>
@@ -508,16 +534,7 @@ export default function CommanderClient(){
                 </div>}
               </div>}
             </div>}
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <button
-                className={viewerHasPriority?(priorityUrgent?"border border-rose-300/50 bg-rose-950/30 px-5 py-2.5 text-sm font-black text-rose-100 shadow-[0_0_22px_rgba(251,113,133,.12)]":"border border-cyan-300/35 bg-cyan-950/20 px-5 py-2.5 text-sm font-black text-cyan-100"):"btn-ghost"}
-                disabled={busy||!viewerHasPriority}
-                onClick={()=>void combatCommand("pass_priority")}
-              >{viewerReactionWindow?"Passar reação":"Passar prioridade"}{viewerHasPriority&&prioritySeconds!=null?` · ${prioritySeconds}s`:""}</button>
-              <button className="btn-ghost" disabled={busy||!canCastGeneral} onClick={()=>void combatCommand("cast_general")}>Conjurar General</button>
-              <button className="btn-primary" disabled={busy||!viewerIsActive||!viewerHasPriority||stackItems.length>0} onClick={()=>void combatCommand("end_turn")}>Encerrar turno</button>
-              <button className="border border-rose-400/25 px-3 py-2 text-xs font-black uppercase text-rose-200 disabled:opacity-30" disabled={busy||!viewerAlive} onClick={()=>void combatCommand("concede")}>Conceder partida</button>
-            </div>
+
             <p className="mt-3 text-xs text-slate-500">Comandos enviados com revisionamento autoritativo; ações fora de prioridade, turno ou timing são recusadas pelo servidor.</p></>:<><p className="text-sm">Rodada <b>{room.round}</b> · compatibilidade de sala anterior.</p>{room.viewerSeat===room.activeSeat&&<button className="btn-primary mt-3" disabled={busy} onClick={()=>void mutate(`/api/commander/${room.code}`,{action:"pass-turn"})}>Passar turno</button>}</>}
           </div>}
         </div>

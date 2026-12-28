@@ -400,3 +400,115 @@
  .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading > p:last-child {font-size:9px;}
  .grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-shell {padding:5px;}
 }
+
+/* Commander tabletop: compact, measured in flow, never transform-scaled.
+   Desktop shows four seats / stack / private hand at once; narrow screens pan
+   the same physical table instead of squeezing it into illegible strips. */
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-shell { padding:4px 8px 16px; }
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading {padding:4px 8px;min-height:28px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading h1 {font-size:16px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-heading > p:last-child {display:none;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-room {margin-top:3px;gap:3px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-controls {order:3;padding:6px 10px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-commander-room-main {padding:3px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading {padding:1px 6px;gap:4px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading h2 {font-size:12px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading > span {padding:2px 8px;font-size:10px;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-heading > div {display:flex;gap:8px;align-items:center;}
+.grandhall-commander-client[data-commander-room-state="playing"] .grandhall-room-game {padding:2px;}
+[data-commander-table-layout="fit"] {
+ --commander-card-w:56px;
+ --commander-card-h:78px;
+ --commander-hand-w:61px;
+ --commander-hand-h:84px;
+ padding:5px 8px 7px;
+ border-radius:16px;
+ background-size:100% 100%!important;
+ overflow:auto;
+}
+[data-commander-table-layout="fit"][data-commander-camera-zoom="80"] {--commander-card-w:50px;--commander-card-h:70px;--commander-hand-w:55px;--commander-hand-h:76px;}
+[data-commander-table-layout="fit"][data-commander-camera-zoom="100"] {--commander-card-w:62px;--commander-card-h:86px;--commander-hand-w:67px;--commander-hand-h:92px;}
+[data-commander-table-layout="fit"] .commander-table-toolbar {
+ position:relative;top:auto;left:auto;width:100%;max-width:none!important;gap:2px;
+ padding:3px 4px;margin-bottom:4px;display:flex;flex-wrap:wrap;
+}
+[data-commander-table-layout="fit"] .commander-table-toolbar > button {font-size:9px;min-height:27px;padding:3px 8px;}
+.commander-primary-controls {margin-left:auto;}
+.commander-action-buttons {display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
+[data-commander-table-layout="fit"] .commander-action-buttons > button {font-size:11px;min-height:29px;padding:4px 9px;letter-spacing:0;border-radius:5px;}
+[data-commander-table-layout="fit"] .commander-action-buttons > button:disabled {opacity:.55;}
+[data-commander-table-layout="fit"] .commander-fit-grid {
+ min-width:1000px;min-height:0;
+ grid-template-columns:minmax(275px,1fr) minmax(390px,1.4fr) minmax(275px,1fr);
+ grid-template-rows:auto auto auto;
+ gap:5px 8px;
+ align-items:center;
+}
+[data-commander-table-layout="fit"] .grandhall-seat-slot {max-width:none;}
+[data-commander-table-layout="fit"] [data-commander-seat] {
+ border-radius:11px;max-width:none;padding:5px 7px;min-width:0;
+}
+[data-commander-table-layout="fit"] [data-commander-position="top"] {max-width:100%;}
+[data-commander-table-layout="fit"] [data-commander-seat] > div:first-child {gap:4px;}
+[data-commander-table-layout="fit"] .grandhall-seat-title {font-size:11px;}
+[data-commander-table-layout="fit"] [data-commander-seat] > div:first-child > div:first-child > div:nth-child(2) {margin-top:1px;gap:3px;font-size:8px;}
+[data-commander-table-layout="fit"] .grandhall-seat-resources {gap:2px;}
+[data-commander-table-layout="fit"] .grandhall-seat-resources > * {padding:1px 5px;font-size:8px;line-height:1.05;}
+[data-commander-table-layout="fit"] .grandhall-seat-resources b {font-size:13px;line-height:1;}
+[data-commander-table-layout="fit"] .commander-seat-field {margin-top:4px;gap:5px;grid-template-columns:var(--commander-card-w) minmax(0,1fr) 40px;}
+[data-commander-table-layout="fit"] .card-shell {width:var(--commander-card-w)!important;height:var(--commander-card-h)!important;min-width:0!important;min-height:0!important;border-radius:5px!important;}
+[data-commander-table-layout="fit"] .commander-general-zone .card-shell {opacity:1!important;filter:none!important;}
+[data-commander-table-layout="fit"] .commander-general-zone > span {font-size:7px;padding:0 2px;max-width:none;bottom:-2px;}
+[data-commander-table-layout="fit"] .grandhall-seat-row {min-height:calc(var(--commander-card-h) + 8px);height:calc(var(--commander-card-h) + 8px);padding:4px;gap:5px;border-radius:5px;scrollbar-width:thin;}
+[data-commander-table-layout="fit"] .grandhall-seat-counts {display:grid;gap:3px;color:#e5d7ba;font-size:8px;line-height:1;}
+[data-commander-table-layout="fit"] .grandhall-seat-counts > div {margin:0;padding:2px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;}
+[data-commander-table-layout="fit"] .grandhall-seat-counts > div > div {height:16px;width:10px;margin:0;}
+[data-commander-table-layout="fit"] .grandhall-seat-counts > div > span {font-size:11px;}
+[data-commander-table-layout="fit"] .grandhall-seat-counts b {margin:0;font-size:11px;}
+[data-commander-table-layout="fit"] .commander-seat-hand {margin-top:3px;align-items:center;}
+[data-commander-table-layout="fit"] .commander-seat-hand > span {font-size:8px;color:#c6c3b4;}
+[data-commander-table-layout="fit"] .commander-seat-hand [aria-label$="cartas ocultas na mão"] {height:14px;min-width:0;justify-content:flex-start;padding-left:4px;}
+[data-commander-table-layout="fit"] .commander-seat-hand [aria-label$="cartas ocultas na mão"] > div {height:13px;width:10px;margin-left:-3px;transform:none!important;border-radius:2px;}
+[data-commander-table-layout="fit"] [data-commander-position="bottom"] .commander-seat-hand {display:block;}
+[data-commander-table-layout="fit"] [data-commander-position="bottom"] .commander-seat-hand > span {display:none;}
+[data-commander-table-layout="fit"] .commander-visible-hand {padding:3px;min-height:calc(var(--commander-hand-h) + 6px);gap:3px;justify-content:safe center;scrollbar-width:thin;border-top:1px solid #ad934977;}
+[data-commander-table-layout="fit"] .commander-hand-card {width:var(--commander-hand-w);}
+[data-commander-table-layout="fit"] .commander-visible-hand .card-shell {width:var(--commander-hand-w)!important;height:var(--commander-hand-h)!important;}
+.commander-hand-play {position:absolute;bottom:2px;left:1px;right:1px;z-index:5;border:1px solid #e7c781;background:#694e25;color:#fff1c5;text-transform:uppercase;font-size:8px;font-weight:900;border-radius:3px;padding:2px;}
+[data-commander-table-layout="fit"] [data-commander-stack-depth] {width:clamp(180px,19vw,245px);padding:6px;border-radius:12px;}
+[data-commander-table-layout="fit"] [data-commander-stack-depth] > p {font-size:9px;}
+[data-commander-table-layout="fit"] [data-commander-stack-depth] > div:nth-of-type(2) {margin-top:3px;}
+[data-commander-table-layout="fit"] [data-commander-stack-cards="physical"] {height:calc(var(--commander-card-h) + 8px);width:100%;margin-top:5px;}
+[data-commander-table-layout="fit"] [data-commander-stack-cards="physical"] > div > div:not(.card-shell) {height:var(--commander-card-h);width:var(--commander-card-w);overflow:hidden;}
+[data-commander-table-layout="fit"] [data-commander-stack-depth] > div:last-child {margin-top:2px;}
+[data-commander-table-layout="fit"] .commander-target-notice {position:absolute;left:50%;top:36px;transform:translateX(-50%);width:max-content;max-width:90%;z-index:60;}
+[data-commander-table-layout="fit"] [data-commander-phaser-runtime] {opacity:.7;}
+@media(max-width:1050px) {
+ [data-commander-table-layout="fit"] {max-height:none;--commander-card-w:64px;--commander-card-h:88px;--commander-hand-w:65px;--commander-hand-h:90px;}
+ [data-commander-table-layout="fit"] .commander-table-toolbar {position:sticky;left:0;top:0;width:calc(100vw - 40px);max-width:100%!important;}
+ [data-commander-table-layout="fit"] .commander-table-toolbar > button,
+ [data-commander-table-layout="fit"] .commander-action-buttons > button {min-height:38px;}
+ [data-commander-table-layout="fit"] .commander-primary-controls {margin-left:0;width:100%;}
+ [data-commander-table-layout="fit"] .commander-action-buttons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+ [data-commander-table-layout="fit"] [data-commander-phaser-runtime] {display:none;}
+ [data-commander-table-layout="fit"] .commander-hand-play {min-height:28px;}
+}
+@media(prefers-reduced-motion:reduce) {
+ [data-commander-table-layout="fit"] [data-commander-phaser-runtime] {display:none;}
+ [data-commander-table-layout="fit"] [data-commander-combat-motion] {transition:none!important;}
+}
+.commander-pan-hint {display:none;}
+@media(max-width:1050px) {
+ [data-commander-table-layout="fit"] .commander-pan-hint {display:block;position:sticky;left:0;width:calc(100vw - 44px);margin:2px 0 6px;padding:4px 6px;background:#18232a;color:#e5d7ba;font-size:10px;border-radius:5px;z-index:21;}
+}
+
+/* Readable labels and accessible inspection even when a private card is
+   unaffordable or the viewer is waiting on circular priority. */
+[data-commander-table-layout="fit"] .commander-stack-empty {color:#bdc4d8;font-weight:700;}
+[data-commander-table-layout="fit"] .grandhall-seat-resources > * {color:#e8dfd4;font-size:9px;}
+[data-commander-table-layout="fit"] .grandhall-seat-resources > span:last-child {color:#e8dcff;white-space:nowrap;}
+[data-commander-table-layout="fit"] .grandhall-seat-resources > span:nth-child(2) {color:#c6f4fc;}
+[data-commander-table-layout="fit"] .commander-card-inspect {position:relative;display:block;border-radius:5px;}
+[data-commander-table-layout="fit"] .commander-card-inspect:focus-visible {outline:2px solid #f6d68e;outline-offset:-2px;}
+[data-commander-table-layout="fit"] .commander-card-inspect > .card-shell:disabled {pointer-events:none;}
+[data-commander-table-layout="fit"] [data-commander-stack-depth] > div:last-child {color:#aeb4c0;}
