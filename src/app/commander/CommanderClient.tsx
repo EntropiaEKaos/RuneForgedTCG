@@ -487,7 +487,7 @@ export default function CommanderClient(){
       {room ? <section className="grandhall-commander-room mt-7 grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
         <div className="grandhall-commander-room-main border border-white/10 bg-white/[.025] p-6">
           <div className="grandhall-room-heading flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-xs uppercase tracking-[.2em] text-slate-500">{training?"Treino privado":"Sala "+room.code}</p><h2 className="mt-1 text-2xl font-black">{training?"Academia do Nexus":room.state==="playing"||combat?.status==="completed"?modeLabel:roomMode==="duel"?"Forme sua dupla":modeLabel+" · lobby"}</h2></div>
+            <div><p className="text-xs uppercase tracking-[.2em] text-slate-500">{training?"Treino privado":"Sala "+room.code}</p><h2 className="mt-1 text-2xl font-black">{training?"Academia do Nexus":combat?.status==="completed"?modeLabel+" · encerrada":room.state==="playing"?(roomMode==="normal"?"Partida 4P iniciada":modeLabel):roomMode==="duel"?"Forme sua dupla":modeLabel+" · lobby"}</h2></div>
             <span className="border border-amber-200/20 px-3 py-2 text-xs font-black uppercase text-amber-100">{room.state} · v{room.version}</span>
           </div>
           <div className="grandhall-room-summary mt-6 grid gap-4 md:grid-cols-2">
