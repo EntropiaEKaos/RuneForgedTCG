@@ -16,6 +16,7 @@ import { cardRegions, identityForRegions, REGION_IDENTITY_STYLE, regionalRuleTex
 import { cardRulesDescription } from "@/game/reaction-presentation";
 import { cardFaceIdentity } from "./card-face-presentation";
 import "@/app/styles/visual-6-0-card-atelier.css";
+import CardFaceGlyph from "./CardFaceGlyph";
 
 export const REGION_STYLE: Record<Region, { grad: string; border: string; text: string; ring: string; label: string; aura: string; sigil: string; art: string }> = {
   Emberhold: { grad: "from-orange-500 via-red-700 to-slate-950", border: "border-orange-300/80", text: "text-orange-100", ring: "ring-orange-300", label: "Emberhold", aura: "card-aura-ember", sigil: "🔥", art: "/art/regions/emberhold.svg" },
@@ -135,7 +136,7 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
       className={["card-shell card-atelier relative flex flex-col overflow-hidden rounded-xl border-2 text-left", dims, style.border, style.aura, rarity, rarityTier, ...cosmeticClasses, className ?? "", onClick ? "cursor-pointer card-interactive" : "cursor-default", selected ? `ring-4 ${style.ring} -translate-y-2` : "", targetable ? "ring-4 ring-yellow-300 card-targetable" : "", attacking ? "ring-4 ring-red-400 card-attacking" : "", dimmed ? "opacity-40 grayscale-[0.5]" : "", leveled ? "card-leveled" : ""].join(" ")}
     >
       <div className="card-art absolute inset-0 bg-cover bg-center" style={{ backgroundImage: artBackground, backgroundPosition: artCrop ? `${Math.max(0, Math.min(1, Number(artCrop.x ?? .5))) * 100}% ${Math.max(0, Math.min(1, Number(artCrop.y ?? .5))) * 100}%` : undefined, backgroundSize: artCrop && Number(artCrop.scale) > 1 ? `${Math.min(250, Math.max(100, Number(artCrop.scale) * 100))}%` : undefined }}>
-        {artSource !== "editorial" && artSource !== "definition" && artSource !== "cosmetic" && <div className="card-art-fallback card-atelier-placeholder" aria-hidden="true"><i /><span>{face.symbol}</span><b>{style.sigil}</b></div>}
+        {artSource !== "editorial" && artSource !== "definition" && artSource !== "cosmetic" && <div className="card-art-fallback card-atelier-placeholder" aria-hidden="true"><i /><span><CardFaceGlyph kind={face.key} /></span><b>{style.sigil}</b></div>}
       </div>
       {appearance.animationUrl && <video className="card-cosmetic-video absolute inset-0 h-full w-full object-cover" src={appearance.animationUrl} autoPlay loop muted playsInline aria-hidden="true" />}
       {regions.length > 1 && <div className="card-region-spectrum" style={{ background: spectrum }} aria-hidden="true" />}

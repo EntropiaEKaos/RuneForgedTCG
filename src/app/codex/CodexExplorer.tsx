@@ -157,7 +157,7 @@ export default function CodexExplorer({ entries }: { entries: CodexEntry[] }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="rf-codex-explorer space-y-6">
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Resumo do Codex">
         <Metric label="Definições" value={stats.total} detail="catálogo carregado" />
         <Metric label="Colecionáveis" value={stats.collectible} detail="disponíveis para coleção" />
@@ -166,7 +166,7 @@ export default function CodexExplorer({ entries }: { entries: CodexEntry[] }) {
         <Metric label="Coleções" value={stats.collections} detail="identidades publicadas" />
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-slate-950/60 p-4 shadow-xl shadow-black/20 sm:p-5">
+      <section className="rf-codex-filters rounded-3xl border border-white/10 bg-slate-950/60 p-4 shadow-xl shadow-black/20 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="rf-eyebrow"><span /> EXPLORADOR</p>
@@ -179,7 +179,7 @@ export default function CodexExplorer({ entries }: { entries: CodexEntry[] }) {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(240px,1.5fr)_repeat(4,minmax(145px,0.75fr))]">
+        <div className="rf-codex-search-row mt-4 grid gap-3 lg:grid-cols-[minmax(240px,1.5fr)_repeat(4,minmax(145px,0.75fr))]">
           <label className="block">
             <span className="sr-only">Buscar no Codex</span>
             <input

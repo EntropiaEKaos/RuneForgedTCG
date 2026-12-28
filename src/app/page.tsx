@@ -95,9 +95,9 @@ export default async function HomePage() {
               </div>
             </div>
             <div className="rf-home-mode-strip" aria-label="Escolha seu campo de batalha">
-              <Link href="/pvp" className="rf-home-mode" data-mode="duel"><span className="rf-home-mode-sigil" aria-hidden="true">⚔</span><span><strong>Duelo Casual</strong><small>1 contra 1 · Sala online</small></span><b aria-hidden="true">↗</b></Link>
-              <Link href="/commander" className="rf-home-mode" data-mode="commander"><span className="rf-home-mode-sigil" aria-hidden="true">♛</span><span><strong>Commander 4P</strong><small>Quatro jogadores · Uma arena</small></span><b aria-hidden="true">↗</b></Link>
-              <Link href="/forge" className="rf-home-mode" data-mode="forge"><span className="rf-home-mode-sigil" aria-hidden="true">◈</span><span><strong>Forja de Decks</strong><small>Construa sua estratégia</small></span><b aria-hidden="true">↗</b></Link>
+              <Link href="/pvp" className="rf-home-mode" data-mode="duel"><span className="rf-home-mode-sigil" aria-hidden="true">⚔︎</span><span><strong>Duelo Casual</strong><small>1 contra 1 · Sala online</small></span><b aria-hidden="true">→</b></Link>
+              <Link href="/commander" className="rf-home-mode" data-mode="commander"><span className="rf-home-mode-sigil" aria-hidden="true">♛</span><span><strong>Commander 4P</strong><small>Quatro jogadores · Uma arena</small></span><b aria-hidden="true">→</b></Link>
+              <Link href="/forge" className="rf-home-mode" data-mode="forge"><span className="rf-home-mode-sigil" aria-hidden="true">◈</span><span><strong>Forja de Decks</strong><small>Construa sua estratégia</small></span><b aria-hidden="true">→</b></Link>
             </div>
           </section>
 

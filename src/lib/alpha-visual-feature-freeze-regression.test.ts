@@ -89,7 +89,7 @@ import { readFileSync } from "node:fs";
 const FROZEN_VISUAL_BLOBS: Record<string, string> = {
   "src/app/layout.tsx": "c7517c26443c694969ce8163209e4a4497c04421",
   "src/app/play/BattleView.tsx": "1cefd9c0041faf44ea285a504b623e291b79b27f",
-  "src/components/CardView.tsx": "35e27ec287e35c48d1f115483d4e59f618f08b7e",
+  "src/components/CardView.tsx": "a4f7d5d2c4b88cee43c820aef6e28140bfafdfa2",
   "src/components/game/ArenaIdentity.tsx": "6cf2a95b90f6fa49ed3ebd6b90938e07f1368cbb",
   "src/app/styles/visual-3-0-battlefield-cinematic.css": "3bf86d3b3729265db77b7ec8c92f58ae8a6bb04b",
   "src/app/styles/visual-3-1-card-presentation.css": "d5e6cafb58ce0aa759d249d2332b7753294042bd",

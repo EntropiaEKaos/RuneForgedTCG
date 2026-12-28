@@ -127,3 +127,10 @@
 .tcg-sentinel.card-atelier-sentinel .tcg-sentinel-loyalty {background:linear-gradient(150deg,#5f4319,#0b1118);border-color:#f4d99d !important;color:#fff2c8;}
 .tcg-sentinel.card-atelier-sentinel .tcg-sentinel-ability {border-color:#d1a45b44;background:#0a111bca;}
 @media (prefers-reduced-motion: reduce) { .card-shell.card-atelier .card-atelier-placeholder::after,.tcg-sentinel.card-atelier-sentinel .tcg-sentinel-orbit {animation:none !important;} }
+
+/* Type signs are crisp line-art, not platform-specific colored emoji. */
+.card-atelier-placeholder .card-face-glyph {
+  display:block;width:1.18em;height:1.18em;color:var(--atelier-light);
+  filter:drop-shadow(0 0 7px color-mix(in srgb,var(--atelier-metal) 65%,transparent));
+}
+.card-atelier .card-type,.card-atelier-placeholder b {font-variant-emoji:text;}

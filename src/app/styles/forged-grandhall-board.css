@@ -340,3 +340,19 @@
 @media (prefers-reduced-motion:reduce) {
   .tcg-arena[data-board-skin="grandhall"] .forged-phaser-war-table { display: none; }
 }
+
+/* Final visual inspection: keep material and cards legible, not under a dark glass overlay. */
+.tcg-arena[data-board-skin="grandhall"] .combat-vignette {
+ background:radial-gradient(ellipse at center,transparent 65%,rgba(0,0,0,.12) 100%)!important;
+ mix-blend-mode:normal!important;opacity:.6!important;
+}
+.tcg-arena[data-board-skin="grandhall"]::after {box-shadow:inset 0 0 30px rgba(0,0,0,.2)!important;background:transparent!important;}
+.tcg-arena[data-board-skin="grandhall"] .tcg-row,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .tcg-row {
+ background:radial-gradient(ellipse at 50% 50%,rgba(var(--grandhall-side),.12),transparent 70%),linear-gradient(90deg,rgba(7,13,16,.66),rgba(17,25,28,.40) 16%,rgba(21,30,31,.40) 84%,rgba(7,13,16,.66))!important;
+}
+.tcg-arena[data-board-skin="grandhall"] .grandhall-conflict,
+.tcg-arena[data-board-skin="grandhall"]:has(.card-shell[data-card-presentation="full-art"]) .grandhall-conflict {
+ background:radial-gradient(ellipse at 50% 43%,rgba(var(--grandhall-phase),.11),transparent 64%),linear-gradient(180deg,rgba(11,18,20,.20),rgba(8,12,16,.36))!important;
+}
+.tcg-arena[data-board-skin="grandhall"] .card-shell[data-card-state="dimmed"] {opacity:.73!important;filter:saturate(.68)!important;}
