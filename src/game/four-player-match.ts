@@ -1,3 +1,4 @@
+import { fourPlayerVariantStartingLife, fourPlayerVariantManaBonus, fourPlayerWinningTeam, normalizeFourPlayerVariant, type FourPlayerVariantConfig } from "./four-player-variants";
 import { getCard } from "./cards";
 import { cloneFourPlayerCombatBody, createFourPlayerCombatBodySnapshot, type FourPlayerCombatBody } from "./four-player-combat-body";
 import {
@@ -66,6 +67,8 @@ export interface FourPlayerMatchState {
   battlefield?: FourPlayerBattlefieldState;
   status: FourPlayerMatchStatus;
   winner?: FourPlayerSeat;
+  variant?: FourPlayerVariantConfig;
+  winningSeats?: readonly FourPlayerSeat[];
 }
 
 const DEFAULT_GENERAL_SELECTION: FourPlayerGeneralSelection = {
@@ -81,15 +84,19 @@ export function createFourPlayerMatchState(
   generalPrintedCosts: FourPlayerGeneralPrintedCosts = DEFAULT_GENERAL_PRINTED_COSTS,
   generalKeywords: FourPlayerGeneralKeywords = DEFAULT_GENERAL_KEYWORDS,
   generalCombatBodies: FourPlayerGeneralCombatBodies = {},
+  variant?: FourPlayerVariantConfig,
 ): FourPlayerMatchState {
   if (!Number.isFinite(startingMana) || startingMana < 0) throw new Error("4P starting mana must be a non-negative finite number.");
   for (const seat of FOUR_PLAYER_SEATS) {
     const cost = generalPrintedCosts[seat];
     if (!Number.isFinite(cost) || cost < 0) throw new Error(`General printed cost for ${seat} must be a non-negative finite number.`);
   }
+  const mode = normalizeFourPlayerVariant(variant);
   const seats = Object.fromEntries(FOUR_PLAYER_SEATS.map((seat) => {
     const isStartingSeat = seat === startingSeat;
-    const maxMana = isStartingSeat ? Math.min(FOUR_PLAYER_MAX_MANA, startingMana + 1) : startingMana;
+    const baseMana = isStartingSeat ? Math.min(FOUR_PLAYER_MAX_MANA, startingMana + 1) : startingMana;
+    const bonus = fourPlayerVariantManaBonus(mode, seat);
+    const maxMana = bonus ? Math.min(FOUR_PLAYER_MAX_MANA, baseMana + bonus) : baseMana;
     return [seat, {
       seat,
       eliminated: false,
@@ -98,7 +105,7 @@ export function createFourPlayerMatchState(
       mana: maxMana,
       maxMana,
       spellMana: 0,
-      life: FOUR_PLAYER_STARTING_LIFE,
+      life: fourPlayerVariantStartingLife(mode, seat),
       poisonCounters: 0,
       generalDamageReceived: {},
     }];
@@ -116,7 +123,7 @@ export function createFourPlayerMatchState(
     ...(generalCombatBodies.p3 ? { p3: cloneFourPlayerCombatBody(generalCombatBodies.p3) } : {}),
     ...(generalCombatBodies.p4 ? { p4: cloneFourPlayerCombatBody(generalCombatBodies.p4) } : {}),
   };
-  return { seats, generals, generalPrintedCosts: { ...generalPrintedCosts }, generalKeywords: keywordSnapshot, generalCombatBodies: generalBodySnapshot, turn: createFourPlayerTurnState(startingSeat), phase: "beginning", resolution: createFourPlayerResolutionFlow(startingSeat), combat: createFourPlayerCombatState(startingSeat), battlefield: createFourPlayerBattlefieldState(), status: "active" };
+  return { seats, generals, generalPrintedCosts: { ...generalPrintedCosts }, generalKeywords: keywordSnapshot, generalCombatBodies: generalBodySnapshot, turn: createFourPlayerTurnState(startingSeat), phase: "beginning", resolution: createFourPlayerResolutionFlow(startingSeat), combat: createFourPlayerCombatState(startingSeat), battlefield: createFourPlayerBattlefieldState(), status: "active", ...(mode ? { variant: mode } : {}) };
 }
 
 export function addFourPlayerProgress(
@@ -151,9 +158,10 @@ export function eliminateFourPlayerMatchSeat(state: FourPlayerMatchState, seat: 
   let turn = eliminateSeat(state.turn, seat);
   const eliminatedSeats = turn.eliminatedSeats;
   const living = livingSeats(eliminatedSeats);
-  const winner = living.length === 1 ? living[0] : undefined;
+  const winningSeats = state.variant ? fourPlayerWinningTeam(state.variant, living) : undefined;
+  const winner = winningSeats ? living[0] : living.length === 1 ? living[0] : undefined;
 
-  if (wasActiveSeat && living.length > 1) {
+  if (wasActiveSeat && living.length > 1 && !winner) {
     turn = advanceFourPlayerTurn(turn);
   } else if (winner) {
     turn = { ...turn, activeSeat: winner };
@@ -166,19 +174,20 @@ export function eliminateFourPlayerMatchSeat(state: FourPlayerMatchState, seat: 
     state.battlefield ?? createFourPlayerBattlefieldState(),
     seat,
   ).state;
-  if (wasActiveSeat && living.length > 1) {
+  if (wasActiveSeat && living.length > 1 && !winner) {
     battlefield = resetFourPlayerBattlefieldForTurn(battlefield, turn.activeSeat);
   }
   return {
     ...state,
     seats: { ...state.seats, [seat]: { ...state.seats[seat], eliminated: true } },
     turn,
-    phase: wasActiveSeat && living.length > 1 ? "beginning" : state.phase,
+    phase: wasActiveSeat && living.length > 1 && !winner ? "beginning" : state.phase,
     resolution: { stack, priority },
     combat,
     battlefield,
     status: winner ? "completed" : "active",
     winner,
+    ...(winningSeats ? { winningSeats } : {}),
   };
 }
 
@@ -225,6 +234,7 @@ export function createFourPlayerMatchStateFromCatalog(
   startingSeat: FourPlayerSeat = "p1",
   generalSelection: FourPlayerGeneralSelection,
   startingMana = 0,
+  variant?: FourPlayerVariantConfig,
 ): FourPlayerMatchState {
   const cards = Object.fromEntries(
     FOUR_PLAYER_SEATS.map((seat) => [seat, getCard(generalSelection[seat])]),
@@ -246,5 +256,5 @@ export function createFourPlayerMatchStateFromCatalog(
     ...(createFourPlayerCombatBodySnapshot(cards.p3) ? { p3: createFourPlayerCombatBodySnapshot(cards.p3) } : {}),
     ...(createFourPlayerCombatBodySnapshot(cards.p4) ? { p4: createFourPlayerCombatBodySnapshot(cards.p4) } : {}),
   };
-  return createFourPlayerMatchState(startingSeat, generalSelection, startingMana, generalPrintedCosts, generalKeywords, generalCombatBodies);
+  return createFourPlayerMatchState(startingSeat, generalSelection, startingMana, generalPrintedCosts, generalKeywords, generalCombatBodies, variant);
 }

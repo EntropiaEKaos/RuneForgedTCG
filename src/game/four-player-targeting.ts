@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies } from "./four-player-variants";
 import {
   createFourPlayerBattlefieldState,
   findFourPlayerBattlefieldObject,
@@ -43,7 +44,7 @@ export function assertFourPlayerTargetPlayer(
   const seat = target.seat;
   if (match.seats[seat].eliminated) throw new Error(`Eliminated seat ${seat} cannot be targeted.`);
   if (relation === "self" && seat !== actor) throw new Error(`Seat ${actor} may only target its own Nexus for this effect.`);
-  if (relation === "opponent" && seat === actor) throw new Error(`Seat ${actor} must target an opponent for this effect.`);
+  if (relation === "opponent" && fourPlayerAreAllies(match.variant, actor, seat)) throw new Error(`Seat ${actor} must target an opponent for this effect.`);
   return seat;
 }
 
@@ -62,7 +63,7 @@ export function assertFourPlayerTargetObject(
     throw new Error(`Destroyed Sentinela ${object.id} cannot be targeted.`);
   }
 
-  const allied = object.controllerSeat === actor;
+  const allied = fourPlayerAreAllies(match.variant, actor, object.controllerSeat);
   const isUnit = ["unit", "general", "token"].includes(object.kind);
   const isPermanent = object.kind === "permanent";
   const isSentinela = object.kind === "sentinela";
@@ -91,9 +92,9 @@ export function assertFourPlayerGraveyardTarget(
 ): { seat: FourPlayerSeat; instanceId: string } {
   if (!target || target.kind !== "graveyard") throw new Error("4P effect requires a graveyard target.");
   if (match.seats[target.seat].eliminated) throw new Error(`Eliminated seat ${target.seat} graveyard cannot be targeted.`);
-  const allied = target.seat === actor;
-  if (targetKind === "allyGraveyardCard" && !allied) throw new Error("4P effect requires an allied graveyard card.");
-  if (targetKind === "allyGraveyardUnit" && !allied) throw new Error("4P effect requires an allied graveyard Unit.");
+  const allied = fourPlayerAreAllies(match.variant, actor, target.seat);
+  if (targetKind === "allyGraveyardCard" && target.seat !== actor) throw new Error("4P effect requires an allied graveyard card.");
+  if (targetKind === "allyGraveyardUnit" && target.seat !== actor) throw new Error("4P effect requires an allied graveyard Unit.");
   if (targetKind === "enemyGraveyardCard" && allied) throw new Error("4P effect requires an enemy graveyard card.");
   if (!["allyGraveyardCard", "allyGraveyardUnit", "enemyGraveyardCard", "anyGraveyardCard"].includes(targetKind)) {
     throw new Error(`4P target kind ${targetKind} is not a graveyard target.`);

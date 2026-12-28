@@ -9,13 +9,15 @@ import {
   commanderCombatPersistence,
   commanderPriorityDeadlineAt,
   commanderPriorityExpired,
-  createCommanderCombatEnvelope,
+  createCommanderCombatEnvelopeFromLoadedCatalog,
   isCommanderCombatEnvelope,
   processCommanderCombatCommand,
   processCommanderPriorityTimeout,
   projectCommanderCombatState,
 } from "@/lib/commander-combat";
 import { validateOwnedCommanderLoadout } from "@/lib/commander-service";
+import { commanderLobbyMetadata, commanderLobbyRules, commanderRoomVariant, findActiveCommanderRoom, lockCommanderLobby, queueCommanderDuel } from "@/lib/commander-matchmaking";
+import { ensureCustomCardsLoaded } from "@/game/catalog";
 import { runtimeGate } from "@/lib/runtime-gates";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +33,7 @@ async function loadRoom(code:string) {
 async function resolveExpiredCommanderPriority(roomId:number) {
   return db.transaction(async(tx)=>{
     const [room]=await tx.select().from(commanderRooms).where(eq(commanderRooms.id,roomId)).limit(1).for("update");
-    if (!room || room.state!=="playing" || !isCommanderCombatEnvelope(room.gameState)) return room;
+    if (!room || room.state!=="playing" || room.expiresAt<=new Date() || !isCommanderCombatEnvelope(room.gameState)) return room;
     const now=Date.now();
     if (!commanderPriorityExpired(room.gameState,room.updatedAt,now)) return room;
     const combat=processCommanderPriorityTimeout(room.gameState,room.updatedAt,now);
@@ -62,6 +64,9 @@ function publicRoom(data:NonNullable<Awaited<ReturnType<typeof loadRoom>>>, view
     round:data.room.round,
     version:data.room.version,
     rules:data.room.rulesSnapshot,
+    ...commanderLobbyMetadata(data.room.rulesSnapshot),
+    archenemySeat:combat?.archenemySeat ?? null,
+    teamBySeat:combat?.teamBySeat ?? (commanderLobbyMetadata(data.room.rulesSnapshot).mode==="duel" ? [0,1,0,1] : null),
     gameState:combat,
     combat,
     engineKind:combat?.kind ?? null,
@@ -87,6 +92,8 @@ export async function GET(req:NextRequest, ctx:{params:Promise<{code:string}>}) 
   let data=await loadRoom(roomCode);
   if (!data) return Response.json({ok:false,error:"Commander room not found"},{status:404});
   if (!data.seats.some((seat)=>seat.playerId===identity.playerId)) return Response.json({ok:false,error:"Join the room before reading participant state"},{status:403});
+  if (data.room.state!=="finished" && data.room.expiresAt<=new Date())
+    return Response.json({ok:false,error:"Commander room expired"},{status:409});
   if (data.room.state==="playing" && isCommanderCombatEnvelope(data.room.gameState) && commanderPriorityExpired(data.room.gameState,data.room.updatedAt)) {
     await resolveExpiredCommanderPriority(data.room.id);
     data=await loadRoom(roomCode);
@@ -105,22 +112,34 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
   const body=await req.json().catch(()=>({}));
   const action=String(body.action||"");
 
-  if (action==="join") {
+  if (action==="queue" || action==="cancel-queue") {
+    const result=await queueCommanderDuel(roomCode,identity.playerId,action==="cancel-queue");
+    if ("error" in result) return Response.json({ok:false,error:result.error},{status:result.status});
+    const data=await loadRoom(result.code);
+    if (!data || !data.seats.some(s => s.playerId===identity.playerId))
+      return Response.json({ok:false,error:"Pair room no longer available"},{status:409});
+    return Response.json({ok:true,room:publicRoom(data,identity.playerId)});
+  } else if (action==="join") {
     const deckCards=Array.isArray(body.deckCards)?body.deckCards.map(String):[];
     const generalDefId=String(body.generalDefId||"").trim();
     const validation=await validateOwnedCommanderLoadout(db,identity.playerId,deckCards,generalDefId);
     if (!validation.ok) return Response.json({ok:false,error:validation.errors.join(" ")},{status:409});
 
     const result=await db.transaction(async(tx)=>{
+      await lockCommanderLobby(tx);
       const [player]=await tx.select({id:players.id,name:players.name}).from(players).where(eq(players.id,identity.playerId!)).limit(1).for("update");
       const [room]=await tx.select().from(commanderRooms).where(eq(commanderRooms.code,roomCode)).limit(1).for("update");
       if (!player||!room) return {error:"Commander room not found",status:404 as const};
-      if (room.state!=="waiting") return {error:"Commander room already started",status:409 as const};
+      if (room.state!=="waiting" || room.expiresAt<=new Date()) return {error:"Commander room already started or expired",status:409 as const};
       const seats=await tx.select().from(commanderSeats).where(eq(commanderSeats.roomId,room.id)).orderBy(asc(commanderSeats.seat));
       if (seats.some((seat)=>seat.playerId===player.id)) return {room};
+      const active=await findActiveCommanderRoom(tx,player.id);
+      if(active) return {error:"Player already has an active Commander room",status:409 as const};
+      const {mode,queued}=commanderLobbyMetadata(room.rulesSnapshot);
+      if (mode==="duel" && (queued || seats.length!==1)) return {error:"Duel pair is full or queued",status:409 as const};
       if (seats.length>=COMMANDER_ALPHA_RULES.playerCount) return {error:"Commander room is full",status:409 as const};
       const occupied=new Set(seats.map((seat)=>seat.seat));
-      const seat=([0,1,2,3] as CommanderSeatIndex[]).find((value)=>!occupied.has(value));
+      const seat=(mode==="duel" ? [2] as CommanderSeatIndex[] : [0,1,2,3] as CommanderSeatIndex[]).find((value)=>!occupied.has(value));
       if (seat==null) return {error:"No Commander seat available",status:409 as const};
       await tx.insert(commanderSeats).values({roomId:room.id,seat,playerId:player.id,playerName:player.name,deckCards,generalDefId,ready:false});
       await tx.update(commanderRooms).set({version:room.version+1,updatedAt:new Date()}).where(eq(commanderRooms.id,room.id));
@@ -130,9 +149,15 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
   } else if (action==="ready") {
     const ready=body.ready!==false;
     const result=await db.transaction(async(tx)=>{
+      await lockCommanderLobby(tx);
       const [room]=await tx.select().from(commanderRooms).where(eq(commanderRooms.code,roomCode)).limit(1).for("update");
       if (!room) return {error:"Commander room not found",status:404 as const};
-      if (room.state!=="waiting") return {error:"Commander room already started",status:409 as const};
+      if (room.state!=="waiting" || room.expiresAt<=new Date()) return {error:"Commander room already started or expired",status:409 as const};
+      const [member]=await tx.select({id:commanderSeats.id}).from(commanderSeats)
+        .where(and(eq(commanderSeats.roomId,room.id),eq(commanderSeats.playerId,identity.playerId!))).limit(1);
+      if(!member) return {error:"Player is not seated",status:403 as const};
+      if (commanderLobbyMetadata(room.rulesSnapshot).queued)
+        return {error:"Cancel the Duel queue before changing readiness",status:409 as const};
       const changed=await tx.update(commanderSeats).set({ready}).where(and(eq(commanderSeats.roomId,room.id),eq(commanderSeats.playerId,identity.playerId!))).returning();
       if (!changed.length) return {error:"Player is not seated",status:403 as const};
       await tx.update(commanderRooms).set({version:room.version+1,updatedAt:new Date()}).where(eq(commanderRooms.id,room.id));
@@ -140,16 +165,20 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
     });
     if ("error" in result) return Response.json({ok:false,error:result.error},{status:result.status});
   } else if (action==="start") {
+    await ensureCustomCardsLoaded();
     const result=await db.transaction(async(tx)=>{
+      await lockCommanderLobby(tx);
       const [room]=await tx.select().from(commanderRooms).where(eq(commanderRooms.code,roomCode)).limit(1).for("update");
       if (!room) return {error:"Commander room not found",status:404 as const};
       if (room.hostPlayerId!==identity.playerId) return {error:"Only the host can start",status:403 as const};
-      if (room.state!=="waiting") return {error:"Commander room already started",status:409 as const};
+      if (room.state!=="waiting" || room.expiresAt<=new Date()) return {error:"Commander room already started or expired",status:409 as const};
+      if (commanderLobbyMetadata(room.rulesSnapshot).mode==="duel")
+        return {error:"Duel pairs start only through matchmaking",status:409 as const};
       const seats=await tx.select().from(commanderSeats).where(eq(commanderSeats.roomId,room.id)).orderBy(asc(commanderSeats.seat));
       if (seats.length!==COMMANDER_ALPHA_RULES.playerCount) return {error:"Four real players are required",status:409 as const};
       if (!seats.every((seat)=>seat.ready)) return {error:"All four players must be ready",status:409 as const};
       const nextVersion=room.version+1;
-      const combat=await createCommanderCombatEnvelope(
+      const combat=createCommanderCombatEnvelopeFromLoadedCatalog(
         `commander:${room.id}:${room.code}`,
         nextVersion,
         randomInt(0,0x1_0000_0000),
@@ -160,6 +189,7 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
           deckCards:[...seat.deckCards],
           generalDefId:seat.generalDefId,
         })),
+        commanderRoomVariant(room),
       );
       const persistence=commanderCombatPersistence(combat);
       await tx.update(commanderRooms).set({...persistence,expiresAt:new Date(Date.now()+PLAYING_TTL_MS),updatedAt:new Date()}).where(eq(commanderRooms.id,room.id));
@@ -170,7 +200,7 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
     const result=await db.transaction(async(tx)=>{
       const [room]=await tx.select().from(commanderRooms).where(eq(commanderRooms.code,roomCode)).limit(1).for("update");
       if (!room) return {error:"Commander room not found",status:404 as const};
-      if (room.state!=="playing") return {error:"Commander room is not playing",status:409 as const};
+      if (room.state!=="playing" || room.expiresAt<=new Date()) return {error:"Commander room is not playing or expired",status:409 as const};
       const [seat]=await tx.select().from(commanderSeats).where(and(eq(commanderSeats.roomId,room.id),eq(commanderSeats.playerId,identity.playerId!))).limit(1);
       if (!seat) return {error:"Player is not seated",status:403 as const};
 
@@ -213,6 +243,7 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
     if ("error" in result) return Response.json({ok:false,error:result.error},{status:result.status});
   } else if (action==="leave") {
     const result=await db.transaction(async(tx)=>{
+      await lockCommanderLobby(tx);
       const [room]=await tx.select().from(commanderRooms).where(eq(commanderRooms.code,roomCode)).limit(1).for("update");
       if (!room) return {error:"Commander room not found",status:404 as const};
       if (room.state!=="waiting") return {error:"Started Commander rooms cannot be left through the lobby action",status:409 as const};
@@ -222,7 +253,11 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
       }
       const removed=await tx.delete(commanderSeats).where(and(eq(commanderSeats.roomId,room.id),eq(commanderSeats.playerId,identity.playerId!))).returning();
       if (!removed.length) return {error:"Player is not seated",status:403 as const};
-      await tx.update(commanderRooms).set({version:room.version+1,updatedAt:new Date()}).where(eq(commanderRooms.id,room.id));
+      const duel=commanderLobbyMetadata(room.rulesSnapshot).mode==="duel";
+      if (duel) await tx.update(commanderSeats).set({ready:false}).where(eq(commanderSeats.roomId,room.id));
+      await tx.update(commanderRooms).set({version:room.version+1,updatedAt:new Date(),
+        ...(duel ? {rulesSnapshot:commanderLobbyRules("duel"), expiresAt:new Date(Date.now()+2*60*60*1000)} : {})
+      }).where(eq(commanderRooms.id,room.id));
       return {deleted:false};
     });
     if ("error" in result) return Response.json({ok:false,error:result.error},{status:result.status});
@@ -233,5 +268,7 @@ export async function POST(req:NextRequest, ctx:{params:Promise<{code:string}>})
 
   const data=await loadRoom(roomCode);
   if (!data) return Response.json({ok:true,deleted:true});
+  if (!data.seats.some(seat=>seat.playerId===identity.playerId))
+    return Response.json({ok:true,deleted:true});
   return Response.json({ok:true,room:publicRoom(data,identity.playerId)});
 }

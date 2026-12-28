@@ -1,3 +1,4 @@
+import type { FourPlayerVariantConfig } from "./four-player-variants";
 import type { FourPlayerBattlefieldObject, FourPlayerDurability, FourPlayerEquipmentAttachment } from "./four-player-battlefield";
 import type { FourPlayerCardInstance } from "./four-player-card-zones";
 import type { FourPlayerCombatBody } from "./four-player-combat-body";
@@ -64,6 +65,8 @@ export interface FourPlayerPublicMatchFlow {
   priorityHolder: FourPlayerSeat;
   status: FourPlayerMatchStatus;
   winner?: FourPlayerSeat;
+  variant?: FourPlayerVariantConfig;
+  winningSeats?: readonly FourPlayerSeat[];
 }
 
 export interface FourPlayerSeatProjection {
@@ -143,6 +146,8 @@ export function projectFourPlayerStateForSeat(
     priorityHolder: match.resolution.priority.holder,
     status: match.status,
     ...(match.winner ? { winner: match.winner } : {}),
+    ...(match.variant ? { variant: { ...match.variant } } : {}),
+    ...(match.winningSeats ? { winningSeats: [...match.winningSeats] } : {}),
   } : undefined;
 
   return { viewer, seats: projected, ...(publicMatch ? { match: publicMatch } : {}) };

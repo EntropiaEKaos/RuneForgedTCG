@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies } from "./four-player-variants";
 import { getCard } from "./cards";
 import {
   attachFourPlayerEquipment,
@@ -114,7 +115,7 @@ function assertCardPlayTiming(
       if (!targetId) throw new Error("4P negateSpell requires a stackTargetId.");
       const target = findFourPlayerStackItem(match.resolution.stack, targetId);
       if (!target) throw new Error(`4P stack target ${targetId} does not exist.`);
-      if (!canFourPlayerCounterStackItem(definition, target)) {
+      if ((match.variant && fourPlayerAreAllies(match.variant, actor, target.controller)) || !canFourPlayerCounterStackItem(definition, target)) {
         throw new Error(`4P negateSpell cannot counter stack item ${targetId}.`);
       }
     } else if (definition.spell?.target === "spellOnStack") {
@@ -158,6 +159,7 @@ export function stageFourPlayerCardCast(
   if (definition.type === "Equipment") {
     if (!definition.equipment) throw new Error(`Equipment ${definition.defId} has no authoritative Equipment definition.`);
     const equipmentTarget = assertFourPlayerTargetObject(match, actor, target, "allyUnit");
+    if (match.variant && equipmentTarget.controllerSeat !== actor) throw new Error("4P physical Equipment must attach to a card you control.");
     if (!canAttachFourPlayerEquipment(equipmentTarget)) {
       throw new Error(`4P Equipment target ${equipmentTarget.id} has no free Equipment slot.`);
     }
@@ -344,7 +346,7 @@ export function resolveFourPlayerSpellCast(
     const target = findFourPlayerStackItem(match.resolution.stack, targetId);
     if (!target) return { match, destroyed: [], draws: {}, countered: [] };
     const counterDef = getCard(payload.defId);
-    if (!canFourPlayerCounterStackItem(counterDef, target)) {
+    if ((match.variant && fourPlayerAreAllies(match.variant, item.controller, target.controller)) || !canFourPlayerCounterStackItem(counterDef, target)) {
       return { match, destroyed: [], draws: {}, countered: [] };
     }
     const removed = removeFourPlayerStackItemById(match.resolution.stack, targetId);

@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies } from "./four-player-variants";
 import {
   assertFourPlayerAttackerObject,
   assertFourPlayerBlockerObject,
@@ -71,6 +72,9 @@ export function reduceFourPlayerServerEvent(
       if (!unitId) throw new Error("Attacker unitId is required.");
       if (!payload.defendingSeat || !FOUR_PLAYER_SEATS.includes(payload.defendingSeat)) {
         throw new Error("Attacker defendingSeat is invalid.");
+      }
+      if (state.variant && fourPlayerAreAllies(state.variant, event.actor, payload.defendingSeat)) {
+        throw new Error("Cannot attack an allied seat.");
       }
       const battlefield = state.battlefield ?? createFourPlayerBattlefieldState();
       assertFourPlayerAttackerObject(battlefield, event.actor, unitId, state.turn.turn);

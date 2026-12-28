@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies, fourPlayerVariantStartingLife } from "./four-player-variants";
 import {
   applyFourPlayerBattlefieldDamage,
   applyFourPlayerPermanentDamage,
@@ -15,7 +16,6 @@ import type { FourPlayerSeat } from "./four-player-general";
 import { moveGeneralFromBattlefield, returnGeneralToZone } from "./four-player-general-zone";
 import {
   FOUR_PLAYER_POISON_LETHAL,
-  FOUR_PLAYER_STARTING_LIFE,
   addFourPlayerProgress,
   applyFourPlayerDamage,
   eliminateFourPlayerMatchSeat,
@@ -324,7 +324,7 @@ function resolveSingle(
         : { kind: "banish_graveyard", seat: graveyard.seat, instanceId: graveyard.instanceId };
     return {
       result: { match, destroyed: [], draws: {}, zoneActions: [zoneAction] },
-      fallbackOpponent: graveyard.seat === actor ? fallbackOpponent : graveyard.seat,
+      fallbackOpponent: fourPlayerAreAllies(match.variant, actor, graveyard.seat) ? fallbackOpponent : graveyard.seat,
     };
   }
 
@@ -381,7 +381,7 @@ function resolveSingle(
     if (target?.kind === "player") assertFourPlayerTargetPlayer(match, actor, target, "self");
     const current = match.seats[actor];
     if (current.eliminated) throw new Error(`Eliminated seat ${actor} cannot be healed.`);
-    const life = Math.min(FOUR_PLAYER_STARTING_LIFE, current.life + effect.amount);
+    const life = Math.min(fourPlayerVariantStartingLife(match.variant, actor), current.life + effect.amount);
     return {
       result: {
         match: { ...match, seats: { ...match.seats, [actor]: { ...current, life } } },
@@ -417,7 +417,7 @@ function resolveSingle(
     if (effect.target !== "none") throw new Error(`4P ${effect.kind} must use target none.`);
     const battlefield = match.battlefield ?? createFourPlayerBattlefieldState();
     const objects = battlefield.objects.map((object) => {
-      if (object.controllerSeat !== actor || !object.combat || object.combat.health <= 0) return object;
+      if (!fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || !object.combat || object.combat.health <= 0) return object;
       if ((effect.kind === "buffAllies" || effect.kind === "buffRace") && !matchesEffectRace(object, effect)) return object;
       if (effect.kind === "buffClass" && !matchesEffectClass(object, effect)) return object;
       return buffCombatObject(object, effect);
@@ -428,7 +428,7 @@ function resolveSingle(
   if (effect.kind === "aoeEnemy") {
     let battlefield = match.battlefield ?? createFourPlayerBattlefieldState();
     const targetIds = battlefield.objects
-      .filter((object) => object.controllerSeat !== actor && !match.seats[object.controllerSeat].eliminated && object.combat && object.combat.health > 0)
+      .filter((object) => !fourPlayerAreAllies(match.variant, actor, object.controllerSeat) && !match.seats[object.controllerSeat].eliminated && object.combat && object.combat.health > 0)
       .map((object) => object.id);
     for (const objectId of targetIds) {
       battlefield = applyFourPlayerBattlefieldDamage(battlefield, objectId, effect.amount).state;
@@ -441,7 +441,7 @@ function resolveSingle(
     if (effect.kind === "grantKeyword" && !effect.keyword) throw new Error("4P grantKeyword requires an authoritative keyword.");
     const battlefield = match.battlefield ?? createFourPlayerBattlefieldState();
     const objects = battlefield.objects.map((object) => {
-      if (object.controllerSeat !== actor || !object.combat || object.combat.health <= 0 || !matchesEffectRace(object, effect)) return object;
+      if (!fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || !object.combat || object.combat.health <= 0 || !matchesEffectRace(object, effect)) return object;
       return effect.kind === "grantBarrier"
         ? addKeyword(object, "Barrier")
         : addKeyword(object, effect.keyword!);
@@ -473,10 +473,11 @@ function resolveSingle(
   }
 
   const object = assertFourPlayerTargetObject(match, actor, target, effect.target);
-  const inferredOpponent = object.controllerSeat !== actor ? object.controllerSeat : fallbackOpponent;
+  const inferredOpponent = !fourPlayerAreAllies(match.variant, actor, object.controllerSeat) ? object.controllerSeat : fallbackOpponent;
   let battlefield = match.battlefield ?? createFourPlayerBattlefieldState();
 
   if (effect.kind === "attachEquipment") {
+    if (match.variant && object.controllerSeat !== actor) throw new Error("4P Equipment must attach to a card you control.");
     const equipmentDefId = String(effect.equipmentDefId || "").trim();
     if (!equipmentDefId) throw new Error("4P attachEquipment requires an authoritative equipmentDefId.");
     const definition = getCard(equipmentDefId);

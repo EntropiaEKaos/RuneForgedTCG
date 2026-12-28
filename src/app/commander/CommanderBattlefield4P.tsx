@@ -27,6 +27,7 @@ type StackItem = {
   sourceId?:string|null; abilityDescription?:string|null; uncounterable:boolean;
 };
 type CombatState = {
+  mode?:"normal"|"duel"|"archenemy";archenemySeat?:number|null;teamBySeat?:number[];
   revision:number; activeSeat:number; prioritySeat:number; phase:string; turn:number; round:number; status:string; winnerSeat:number|null;
   seats:CombatSeat[]; stack:StackItem[];
   combat:{attackers:{unitId:string;controllerSeat:number;defendingSeat:number}[];blockers:{unitId:string;controllerSeat:number;attackerId:string}[]};
@@ -190,12 +191,12 @@ function HiddenHand({count}:{count:number}){
 }
 
 function SeatZone({
-  position,seat,runtime,collection,isViewer,isActive,hasPriority,
+  position,seat,runtime,collection,isViewer,isActive,hasPriority,teamLabel,
   attackableIds,blockableIds,incomingAttackerIds,declaredAttackerIds,declaredBlockerIds,selectedAttackerId,selectedBlockerId,
   nexusDamage,objectDamage,barrierBrokenIds,
   canTargetNexus,onTargetNexus,onSelectAttacker,onSelectBlocker,onTargetIncomingAttacker,busy,handActions,
 }:{
-  position:Position;seat:Seat|undefined;runtime:CombatSeat;collection:CollectionCard[];isViewer:boolean;isActive:boolean;hasPriority:boolean;
+  position:Position;seat:Seat|undefined;runtime:CombatSeat;collection:CollectionCard[];isViewer:boolean;isActive:boolean;hasPriority:boolean;teamLabel?:string;
   attackableIds:Set<string>;blockableIds:Set<string>;incomingAttackerIds:Set<string>;declaredAttackerIds:Set<string>;declaredBlockerIds:Set<string>;
   selectedAttackerId:string|null;selectedBlockerId:string|null;nexusDamage:number;objectDamage:Record<string,number>;barrierBrokenIds:Set<string>;
   canTargetNexus:boolean;onTargetNexus?:()=>void;
@@ -210,12 +211,13 @@ function SeatZone({
     data-commander-position={position}
     data-seat-priority={hasPriority}
     data-seat-active={isActive}
+    data-seat-team={teamLabel}
   >
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <b className="grandhall-seat-title truncate text-xs text-white">P{runtime.seat+1} · {playerName}</b>
-          {isViewer&&<span className="rounded-full border border-cyan-200/25 px-1.5 py-0.5 text-[8px] font-black uppercase text-cyan-100">VOCÊ</span>}
+          {teamLabel&&<span className="commander-seat-team">{teamLabel}</span>}{isViewer&&<span className="rounded-full border border-cyan-200/25 px-1.5 py-0.5 text-[8px] font-black uppercase text-cyan-100">VOCÊ</span>}
         </div>
         <div className="mt-1 flex flex-wrap gap-2 text-[9px] uppercase tracking-wide text-slate-500">
           {isActive&&<span className="text-amber-200">TURNO</span>}
@@ -440,10 +442,12 @@ export default function CommanderBattlefield4P({
   for(const runtime of combat.seats)seatByPosition.set(relativePosition(runtime.seat,viewer),runtime);
 
   const viewerRuntime=combat.seats.find(seat=>seat.seat===viewer);
+  const allied=(seat:number)=>seat===viewer||Boolean(combat.mode&&combat.mode!=="normal"&&combat.teamBySeat&&combat.teamBySeat[seat]===combat.teamBySeat[viewer]);
+  const teamLabel=(seat:number)=>combat.mode==="archenemy"?(seat===combat.archenemySeat?"ARCHENEMY":allied(seat)?"COALIZÃO · ALIADO":"COALIZÃO"):combat.mode==="duel"?allied(seat)?"ALIADO":"RIVAL":undefined;
   const assignedAttackerIds=new Set(combat.combat.attackers.map(attack=>attack.unitId));
   const assignedBlockerIds=new Set(combat.combat.blockers.map(block=>block.unitId));
   const blockedAttackerIds=new Set(combat.combat.blockers.map(block=>block.attackerId));
-  const canCombatInteract=combat.phase==="combat"&&combat.prioritySeat===viewer&&!viewerRuntime?.eliminated;
+  const canCombatInteract=combat.status==="active"&&combat.phase==="combat"&&combat.prioritySeat===viewer&&!viewerRuntime?.eliminated;
   const viewerIsActive=combat.activeSeat===viewer;
   const attackableIds=new Set(
     (canCombatInteract&&viewerIsActive?(viewerRuntime?.battlefield||[]):[])
@@ -591,6 +595,7 @@ export default function CommanderBattlefield4P({
             isViewer={runtime.seat===viewer}
             isActive={runtime.seat===combat.activeSeat}
             hasPriority={runtime.seat===combat.prioritySeat}
+            teamLabel={teamLabel(runtime.seat)}
             attackableIds={attackableIds}
             blockableIds={blockableIds}
             incomingAttackerIds={incomingAttackerIds}
@@ -601,7 +606,7 @@ export default function CommanderBattlefield4P({
             nexusDamage={resolutionFx?.nexusDamage[runtime.seat]||0}
             objectDamage={resolutionFx?.objectDamage||{}}
             barrierBrokenIds={new Set(resolutionFx?.barrierBroken||[])}
-            canTargetNexus={Boolean(selectedAttackerId&&runtime.seat!==viewer&&!runtime.eliminated)}
+            canTargetNexus={Boolean(selectedAttackerId&&!allied(runtime.seat)&&!runtime.eliminated)}
             onTargetNexus={()=>void commitAttack(runtime.seat)}
             onSelectAttacker={(id)=>{setSelectedAttackerId(current=>current===id?null:id);setSelectedBlockerId(null);}}
             onSelectBlocker={(id)=>{setSelectedBlockerId(current=>current===id?null:id);setSelectedAttackerId(null);}}

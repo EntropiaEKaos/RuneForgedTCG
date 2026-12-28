@@ -1,3 +1,4 @@
+import { fourPlayerAreAllies } from "./four-player-variants";
 import { getCard } from "./cards";
 import {
   createFourPlayerBattlefieldState,
@@ -110,7 +111,7 @@ function livingSeatOrder(match: FourPlayerMatchState, anchor: FourPlayerSeat): F
 }
 
 function nextOpponent(match: FourPlayerMatchState, actor: FourPlayerSeat): FourPlayerSeat | undefined {
-  return livingSeatOrder(match, actor).find((seat) => seat !== actor);
+  return livingSeatOrder(match, actor).find((seat) => !fourPlayerAreAllies(match.variant, actor, seat));
 }
 
 function stableObjectOrder(
@@ -143,8 +144,8 @@ function livingObjects(match: FourPlayerMatchState): FourPlayerBattlefieldObject
   });
 }
 
-function canTargetEnemy(object: FourPlayerBattlefieldObject, actor: FourPlayerSeat): boolean {
-  return object.controllerSeat !== actor && !object.keywords.includes("Hexproof");
+function canTargetEnemy(match: FourPlayerMatchState, object: FourPlayerBattlefieldObject, actor: FourPlayerSeat): boolean {
+  return !fourPlayerAreAllies(match.variant, actor, object.controllerSeat) && !object.keywords.includes("Hexproof");
 }
 
 function automaticTargetForEffect(
@@ -179,24 +180,24 @@ function automaticTargetForEffect(
     stableObjectOrder(match, actor, items, (object) => object.loyalty ?? Number.MAX_SAFE_INTEGER, true)[0];
 
   let selected: FourPlayerBattlefieldObject | undefined;
-  if (effect.target === "allyUnit") selected = strongestUnit(units.filter((object) => object.controllerSeat === actor));
-  if (effect.target === "enemyUnit") selected = strongestUnit(units.filter((object) => canTargetEnemy(object, actor)));
+  if (effect.target === "allyUnit") selected = strongestUnit(units.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat)));
+  if (effect.target === "enemyUnit") selected = strongestUnit(units.filter((object) => canTargetEnemy(match, object, actor)));
   if (effect.target === "anyUnit") {
-    selected = strongestUnit(units.filter((object) => object.controllerSeat === actor || canTargetEnemy(object, actor)));
+    selected = strongestUnit(units.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || canTargetEnemy(match, object, actor)));
   }
-  if (effect.target === "allyPermanent") selected = strongestPermanent(permanents.filter((object) => object.controllerSeat === actor));
-  if (effect.target === "enemyPermanent") selected = strongestPermanent(permanents.filter((object) => canTargetEnemy(object, actor)));
+  if (effect.target === "allyPermanent") selected = strongestPermanent(permanents.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat)));
+  if (effect.target === "enemyPermanent") selected = strongestPermanent(permanents.filter((object) => canTargetEnemy(match, object, actor)));
   if (effect.target === "anyPermanent") {
-    selected = strongestPermanent(permanents.filter((object) => object.controllerSeat === actor || canTargetEnemy(object, actor)));
+    selected = strongestPermanent(permanents.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || canTargetEnemy(match, object, actor)));
   }
-  if (effect.target === "allySentinela") selected = weakestSentinela(sentinelas.filter((object) => object.controllerSeat === actor));
-  if (effect.target === "enemySentinela") selected = weakestSentinela(sentinelas.filter((object) => canTargetEnemy(object, actor)));
+  if (effect.target === "allySentinela") selected = weakestSentinela(sentinelas.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat)));
+  if (effect.target === "enemySentinela") selected = weakestSentinela(sentinelas.filter((object) => canTargetEnemy(match, object, actor)));
   if (effect.target === "anySentinela") {
-    selected = weakestSentinela(sentinelas.filter((object) => object.controllerSeat === actor || canTargetEnemy(object, actor)));
+    selected = weakestSentinela(sentinelas.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || canTargetEnemy(match, object, actor)));
   }
   if (effect.target === "anyBoard") {
-    selected = strongestUnit(units.filter((object) => object.controllerSeat === actor || canTargetEnemy(object, actor)))
-      ?? strongestPermanent(permanents.filter((object) => object.controllerSeat === actor || canTargetEnemy(object, actor)));
+    selected = strongestUnit(units.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || canTargetEnemy(match, object, actor)))
+      ?? strongestPermanent(permanents.filter((object) => fourPlayerAreAllies(match.variant, actor, object.controllerSeat) || canTargetEnemy(match, object, actor)));
   }
   return selected ? { kind: "battlefield", objectId: selected.id } : undefined;
 }
@@ -232,7 +233,7 @@ function targetStillLegal(
   if (target.kind === "player") {
     if (match.seats[target.seat].eliminated) return false;
     if (effect.kind === "damageNexus" || effect.kind === "mill" || effect.kind === "poison") {
-      return target.seat !== actor;
+      return !fourPlayerAreAllies(match.variant, actor, target.seat);
     }
     if (effect.kind === "healNexus") return target.seat === actor;
     return true;
