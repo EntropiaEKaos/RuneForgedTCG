@@ -42,12 +42,14 @@ export default function CardTip({ onActivateAbility, artViewer, ...cardProps }: 
 
   return (
     <>
-      <Tooltip content={<div className="space-y-2"><CardInfo defId={defId} definition={definition} unit={unit} state={state} costOverride={costOverride} /><ActivatedAbilityIntelligence definition={def} state={state} owner={unit?.owner} instanceId={unit?.instanceId} />{artViewerEnabled && <CardArtViewerButton defId={defId} name={def.name} artUrl={artUrl} onOpen={() => setArtViewerOpen(true)} />}</div>} panelWidth={420} panelHeightEstimate={900}>
+      <Tooltip content={<div className="space-y-2"><CardInfo defId={defId} definition={definition} unit={unit} state={state} costOverride={costOverride} /><ActivatedAbilityIntelligence definition={def} state={state} owner={unit?.owner} instanceId={unit?.instanceId} />{artViewerEnabled && <CardArtViewerButton defId={defId} name={def.name} artUrl={artUrl} onOpen={() => setArtViewerOpen(true)} />}</div>} panelWidth={420} panelHeightEstimate={900} selected={pathname === "/play" && Boolean(state && cardProps.selected)}>
         <ForgedMotionSurface
           legendary={legendaryPresentation}
           cardDefId={defId}
           unitId={unit?.instanceId}
           rarity={def.rarity}
+          inspectable={!cardProps.onClick}
+          inspectLabel={def.name}
           className={`relative inline-flex flex-col items-stretch gap-1 align-top ${restoreCollectionPointerEvents ? "pointer-events-auto" : ""}`}
         >
           <CardView {...cardProps} presentation={pathname === "/play" ? "full-art" : "classic"} />

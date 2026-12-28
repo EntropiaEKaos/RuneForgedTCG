@@ -15,6 +15,7 @@ import {
 import type { CardDef, GameState, SentinelaInstance, UnitInstance } from "@/game/types";
 import { REGION_STYLE } from "./CardView";
 import { cardFaceIdentity } from "./card-face-presentation";
+import { convergenceFrameFamily } from "./card-frame-family";
 import { resolveCardRarityPresentation } from "@/game/card-rarity-presentation";
 
 interface CardInfoProps {
@@ -24,6 +25,8 @@ interface CardInfoProps {
   sentinela?: SentinelaInstance;
   state?: GameState;
   costOverride?: number;
+  frameRole?: "general";
+  publicBoard?: { power?:number; health?:number; maxHealth?:number; loyalty?:number };
 }
 
 const signed = (value: number) => value >= 0 ? `+${value}` : String(value);
@@ -37,10 +40,12 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <div className="card-inspection-section-title mb-2 text-[9px] font-black uppercase tracking-[.18em] text-slate-500">{children}</div>;
 }
 
-export default function CardInfo({ defId, definition, unit, sentinela, state, costOverride }: CardInfoProps) {
+export default function CardInfo({ defId, definition, unit, sentinela, state, costOverride, frameRole, publicBoard }: CardInfoProps) {
   const def = definition ?? getCard(defId);
   const style = REGION_STYLE[def.region];
   const face = cardFaceIdentity(def, Boolean(def.isChampion || unit?.isChampion));
+  const frameFamily = convergenceFrameFamily(face.key, frameRole);
+  const faceLabel = frameRole === "general" && face.key !== "deity" ? "General" : face.name;
   const keywords = unit ? unit.keywords : def.keywords ?? [];
   const prog = state && unit ? championProgressView(state, unit) : null;
   const runtime = inspectRuntimeCard(def, unit);
@@ -58,13 +63,14 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
   const counterProtection = counterProtectionText(def);
   const visibleCustomKeywords = playerVisibleCustomKeywords(def);
   const speedRuleText = reactionSpeedRuleText(def);
-  const inPlay = Boolean(unit || sentinela);
+  const inPlay = Boolean(unit || sentinela || publicBoard);
   const runtimeUnit = Boolean(runtime && def.type === "Unit");
   const runtimePermanent = Boolean(runtime && (def.type === "Enchantment" || def.type === "Artifact"));
 
   return (
     <div
       data-card-intelligence-panel="true"
+      data-card-frame-family={frameFamily}
       className={`w-full rounded-2xl border-2 bg-slate-950/98 p-4 shadow-2xl backdrop-blur-xl ${style.border}`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -78,7 +84,7 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
             {def.collectible === false && <span className="rounded-full border border-slate-400/20 bg-white/[.04] px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-slate-300">não colecionável</span>}
           </div>
           <p className={`card-inspection-label mt-1 text-[10px] font-semibold uppercase tracking-wider ${style.text}`}>
-            {identity.sigils} {identity.name} · {face.symbol} {face.name} · {resolveCardRarityPresentation(def.rarity).label}
+            {identity.sigils} {identity.name} · {face.symbol} {faceLabel} · {resolveCardRarityPresentation(def.rarity).label}
             {collection ? ` · ${collection.name} (${collection.code})` : ""}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] text-slate-300">
@@ -98,6 +104,8 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
 
       <p className="card-inspection-rules mt-3 text-[11px] leading-relaxed text-slate-100">{rulesDescription}</p>
       {def.flavor && <p className="mt-2 border-l-2 border-white/10 pl-2 text-[10px] italic leading-relaxed text-slate-500">“{def.flavor}”</p>}
+
+      {publicBoard && <section className="mt-4 border-t border-white/10 pt-3" data-commander-public-stats><SectionTitle>Estado em jogo</SectionTitle><div className="flex flex-wrap gap-2 text-sm font-black">{publicBoard.power !== undefined && <span className="rounded border border-amber-400/30 px-2 py-1 text-amber-200">⚔ {publicBoard.power} poder</span>}{publicBoard.health !== undefined && <span className="rounded border border-rose-400/30 px-2 py-1 text-rose-200">♥ {publicBoard.health}/{publicBoard.maxHealth ?? publicBoard.health} {def.type === "Unit" ? "vida" : "integridade"}</span>}{publicBoard.loyalty !== undefined && <span className="rounded border border-violet-400/30 px-2 py-1 text-violet-200">♜ {publicBoard.loyalty} lealdade</span>}</div></section>}
 
       {runtimeUnit && runtime && (
         <section className="mt-4 border-t border-white/10 pt-3">
@@ -136,7 +144,7 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
         </section>
       )}
 
-      {def.type === "Unit" && !runtime && (
+      {def.type === "Unit" && !runtime && !publicBoard && (
         <div className="mt-3 flex gap-2 text-sm font-black">
           <span className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-2 py-1 text-amber-200">⚔ {def.power ?? 0} poder</span>
           <span className="rounded-lg border border-rose-400/20 bg-rose-400/10 px-2 py-1 text-rose-200">♥ {def.health ?? 0} vida</span>
@@ -148,7 +156,7 @@ export default function CardInfo({ defId, definition, unit, sentinela, state, co
           <SectionTitle>Sentinela</SectionTitle>
           <div className="rounded-xl border border-amber-400/20 bg-amber-400/[.06] p-2.5">
             <div className="flex items-center justify-between gap-3">
-              <div><div className="text-[8px] font-black uppercase tracking-wider text-amber-300">Lealdade</div><div className="mt-1 flex items-baseline gap-2"><b className="text-xl text-amber-100">{sentinela?.loyalty ?? def.sentinela.startingLoyalty}</b><span className="text-[9px] text-slate-500">inicial {def.sentinela.startingLoyalty}</span></div></div>
+              <div><div className="text-[8px] font-black uppercase tracking-wider text-amber-300">Lealdade</div><div className="mt-1 flex items-baseline gap-2"><b className="text-xl text-amber-100">{sentinela?.loyalty ?? publicBoard?.loyalty ?? def.sentinela.startingLoyalty}</b><span className="text-[9px] text-slate-500">inicial {def.sentinela.startingLoyalty}</span></div></div>
               {sentinela && <span className={`rounded-full border px-2 py-1 text-[8px] font-black uppercase tracking-wider ${sentinela.activatedThisTurn ? "border-slate-400/20 bg-white/[.04] text-slate-400" : "border-emerald-400/20 bg-emerald-400/10 text-emerald-200"}`}>{sentinela.activatedThisTurn ? "habilidade usada" : "habilidade disponível"}</span>}
             </div>
             {sentinela && sentinela.loyalty !== def.sentinela.startingLoyalty && <div className={`mt-1 text-[9px] font-bold ${sentinela.loyalty > def.sentinela.startingLoyalty ? "text-emerald-300" : "text-rose-300"}`}>alteração {signed(sentinela.loyalty - def.sentinela.startingLoyalty)}</div>}

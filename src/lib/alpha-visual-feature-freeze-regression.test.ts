@@ -86,10 +86,14 @@ import { readFileSync } from "node:fs";
 // layout, BattleView and CardView blobs updated for presentation skin,
 // authored board geometry and accessible semantic card frames only.
 // Existing engine, API, state and rule semantics remain unchanged.
+// Convergence Frames 7.0 break-glass 2026-12-28: CardView mounts original
+// vector ornaments and presentation-only family labels. Existing dimensions,
+// cosmetics, card identity, targeting handlers and rules are preserved. Full CI,
+// desktop and mobile browser evidence remain mandatory before promotion.
 const FROZEN_VISUAL_BLOBS: Record<string, string> = {
   "src/app/layout.tsx": "c7517c26443c694969ce8163209e4a4497c04421",
   "src/app/play/BattleView.tsx": "1cefd9c0041faf44ea285a504b623e291b79b27f",
-  "src/components/CardView.tsx": "a4f7d5d2c4b88cee43c820aef6e28140bfafdfa2",
+  "src/components/CardView.tsx": "ef0eedabc78d81f89ddf1e9454ef75fb46458ea8",
   "src/components/game/ArenaIdentity.tsx": "6cf2a95b90f6fa49ed3ebd6b90938e07f1368cbb",
   "src/app/styles/visual-3-0-battlefield-cinematic.css": "3bf86d3b3729265db77b7ec8c92f58ae8a6bb04b",
   "src/app/styles/visual-3-1-card-presentation.css": "d5e6cafb58ce0aa759d249d2332b7753294042bd",

@@ -8,6 +8,8 @@ interface TooltipProps {
   content: ReactNode;
   children: ReactNode;
   disabled?: boolean;
+  /** Brief non-blocking inspection on an authoritative selection. */
+  selected?: boolean;
   panelWidth?: number;
   panelHeightEstimate?: number;
 }
@@ -18,9 +20,11 @@ const VIEWPORT_GUTTER = 12;
 const HOVER_CLOSE_MS = 220;
 const HOVER_OPEN_MS = 2000;
 
-export default function Tooltip({ content, children, disabled, panelWidth = 280, panelHeightEstimate = 260 }: TooltipProps) {
+export default function Tooltip({ content, children, disabled, selected = false, panelWidth = 280, panelHeightEstimate = 260 }: TooltipProps) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [touchPinned, setTouchPinned] = useState(false);
+  const [selectionPeek, setSelectionPeek] = useState(false);
+  const selectionPeekRef = useRef(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,10 +58,15 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
     clearCloseTimer();
     setPos(null);
     setTouchPinned(false);
+    setSelectionPeek(false);
+    selectionPeekRef.current = false;
   }, [clearCloseTimer, clearHoverTimer]);
 
   const scheduleClose = useCallback(() => {
-    if (touchPinned) return;
+    // A selected card keeps its passive preview until deselection or the next
+    // command/outside click. Moving the pointer toward a legal target does not
+    // close it prematurely; the preview itself cannot intercept the click.
+    if (touchPinned || selectionPeekRef.current) return;
     clearCloseTimer();
     closeTimer.current = setTimeout(() => setPos(null), HOVER_CLOSE_MS);
   }, [clearCloseTimer, touchPinned]);
@@ -79,6 +88,23 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
     };
   }, [close, pos]);
 
+  // Only react to a new selection. Closing the tooltip never changes the card
+  // selection or command; manual hover/long-press remains independently usable.
+  useEffect(() => {
+    if (disabled) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (!selected) { if (selectionPeekRef.current) close(); return; }
+      const anchor = rootRef.current?.querySelector<HTMLElement>(".card-shell, [data-sentinela-id]");
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      clearHoverTimer(); clearCloseTimer();
+      selectionPeekRef.current = true;
+      setSelectionPeek(true); setTouchPinned(false);
+      setPos({ x: rect.right, y: rect.top });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selected, disabled, close, clearHoverTimer, clearCloseTimer]);
+
   useEffect(() => () => {
     clearPressTimer();
     clearCloseTimer();
@@ -96,6 +122,7 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
     pressTimer.current = setTimeout(() => {
       setPos({ x: clientX, y: clientY });
       setTouchPinned(true);
+      setSelectionPeek(false); selectionPeekRef.current = false;
       suppressNextClick.current = true;
     }, LONG_PRESS_MS);
   };
@@ -124,6 +151,7 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
     if (target?.closest?.('[data-tooltip-panel="true"]')) return;
     if (!touchPinned) {
       clearHoverTimer();
+      setSelectionPeek(false); selectionPeekRef.current = false;
       setPos(null);
     }
     if (suppressNextClick.current) {
@@ -140,16 +168,17 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
     const left = rightSideLeft + width <= window.innerWidth - VIEWPORT_GUTTER
       ? rightSideLeft
       : Math.max(VIEWPORT_GUTTER, pos.x - width - 16);
-    const height = Math.min(panelHeightEstimate, window.innerHeight - VIEWPORT_GUTTER * 2);
+    const height = Math.min(panelHeightEstimate, window.innerHeight - VIEWPORT_GUTTER * 2, selectionPeek ? Math.max(120, window.innerHeight * .47) : Infinity);
     const preferAbove = pos.y > window.innerHeight * 0.56;
     const desiredTop = preferAbove ? pos.y - height - 16 : pos.y + 16;
     const top = Math.max(VIEWPORT_GUTTER, Math.min(desiredTop, window.innerHeight - height - VIEWPORT_GUTTER));
-    return { left, top, width, maxHeight: window.innerHeight - VIEWPORT_GUTTER * 2 };
+    return { left, top, width, maxHeight: selectionPeek ? height : window.innerHeight - VIEWPORT_GUTTER * 2 };
   };
 
   const beginHover = (x: number, y: number) => {
     clearCloseTimer();
     if (touchPinned || pos || hoverTimer.current) return;
+    setSelectionPeek(false); selectionPeekRef.current = false;
     hoverPoint.current = { x, y };
     hoverTimer.current = setTimeout(() => {
       hoverTimer.current = null;
@@ -179,6 +208,7 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
         if (!target.matches(":focus-visible")) return;
         const rect = target.getBoundingClientRect();
         clearCloseTimer();
+        setSelectionPeek(false); selectionPeekRef.current = false;
         setPos({ x: rect.right, y: rect.top });
       }}
       onBlur={(event) => {
@@ -196,6 +226,7 @@ export default function Tooltip({ content, children, disabled, panelWidth = 280,
       {pos && typeof window !== "undefined" && createPortal(
         <div
           data-tooltip-panel="true"
+          data-tooltip-selection-preview={selectionPeek || undefined}
           className="card-atelier-tooltip fixed z-[200] overflow-y-auto overscroll-contain"
           role={touchPinned ? "dialog" : "group"}
           aria-label="Informações da carta"

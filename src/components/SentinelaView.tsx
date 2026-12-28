@@ -51,12 +51,16 @@ export default function SentinelaView({ instance, state, size = "md", onActivate
     >
       <div
         data-sentinela-id={instance.instanceId}
+        data-card-frame-family="sentinela"
+        tabIndex={0}
+        aria-label={`Inspecionar ${def.name}`}
         className={`tcg-sentinel card-atelier-sentinel relative flex flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-br p-2 text-left ${dims} ${style.grad} ${style.border}`}
       >
         <div className="tcg-sentinel-art absolute inset-0" style={artUrl ? { backgroundImage: `url(${artUrl})` } : undefined} />
         <div className="tcg-sentinel-vignette absolute inset-0" />
         <div className="tcg-sentinel-orbit" aria-hidden="true" />
         <div className="tcg-sentinel-crown" aria-hidden="true" />
+        <div className="convergence-frame-vector" aria-hidden="true" />
         <div className="relative z-10">
           <div className="tcg-sentinel-topline"><span>◆ SENTINELA</span><span>{style.sigil}</span></div>
           <div className="tcg-sentinel-loyalty absolute right-1 top-6 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white/70 bg-slate-900 text-sm font-black text-amber-300">

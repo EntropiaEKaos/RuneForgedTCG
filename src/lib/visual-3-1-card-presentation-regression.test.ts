@@ -1,3 +1,4 @@
+import { convergenceFrameFamily, CONVERGENCE_FRAME_FAMILIES } from "../components/card-frame-family";
 import { cardFaceIdentity } from "../components/card-face-presentation";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -98,3 +99,21 @@ assert.equal(cardFaceIdentity(custom).key, "deity");
 assert.equal(cardFaceIdentity(custom).name, "Divindade");
 assert.deepEqual(custom, { type: "Unit", archetypeName: "Divindade", archetypeKey: "divindade" });
 console.log("CARD ATELIER 6.0: eleven visual identities, Studio labels and unchanged structural type PASS");
+
+// Convergence Frames 7.0 retains the eleven semantic faces, but maps their
+// decorative language into eight matching frame families. Generals are a UI role.
+
+const frameCss = readFileSync("src/app/styles/visual-7-0-convergence-frames.css", "utf8");
+assert.deepEqual(faces.map(face => convergenceFrameFamily(face.key)), ["forge","arcane","enchantment","artifact","equipment","sentinela","artifact","arcane","arcane","general","divinity"]);
+assert.equal(convergenceFrameFamily("unit","general"),"general");
+assert.equal(convergenceFrameFamily("deity","general"),"divinity");
+assert.equal(CONVERGENCE_FRAME_FAMILIES.length,8);
+for (const family of CONVERGENCE_FRAME_FAMILIES) {
+  const svg=readFileSync(`public/art/frames/${family}.svg`,"utf8");
+  assert.match(svg,/viewBox="0 0 240 344"/);
+  assert.ok(frameCss.includes(`/art/frames/${family}.svg`));
+  assert.doesNotMatch(svg,/<(?:script|foreignObject|image)\b/i);
+}
+assert.match(frameCss, /\[data-tooltip-selection-preview="true"\]\s*\{pointer-events:none/);
+assert.ok(frameCss.includes("prefers-reduced-motion"));
+console.log("CONVERGENCE FRAMES 7.0: eight transparent vector frame families and non-blocking selection PASS");

@@ -1,0 +1,66 @@
+/* FORGED Convergence Frames 7.0. Eight original vector families; existing card
+   dimensions, hit targets, state, region identity, cosmetics and rules stay authoritative. */
+[data-card-frame-family="forge"] {--cf-metal:#cc986f;--cf-light:#ffdab5;--cf-dark:#392018;--cf-accent:#ef8b46;--cf-vector:url('/art/frames/forge.svg');}
+[data-card-frame-family="arcane"] {--cf-metal:#a5bfd7;--cf-light:#edf6ff;--cf-dark:#202c48;--cf-accent:#75aaff;--cf-vector:url('/art/frames/arcane.svg');}
+[data-card-frame-family="general"] {--cf-metal:#d6ae56;--cf-light:#fff1ba;--cf-dark:#473212;--cf-accent:#eec862;--cf-vector:url('/art/frames/general.svg');}
+[data-card-frame-family="divinity"] {--cf-metal:#e3cfa8;--cf-light:#fff6df;--cf-dark:#3c284c;--cf-accent:#c3a2ff;--cf-vector:url('/art/frames/divinity.svg');}
+[data-card-frame-family="enchantment"] {--cf-metal:#a4c4ad;--cf-light:#ecffed;--cf-dark:#193c31;--cf-accent:#62e3a5;--cf-vector:url('/art/frames/enchantment.svg');}
+[data-card-frame-family="artifact"] {--cf-metal:#c7a46a;--cf-light:#ffefc5;--cf-dark:#283839;--cf-accent:#53d3c7;--cf-vector:url('/art/frames/artifact.svg');}
+[data-card-frame-family="equipment"] {--cf-metal:#b0b9c5;--cf-light:#ffe7d2;--cf-dark:#322322;--cf-accent:#df885a;--cf-vector:url('/art/frames/equipment.svg');}
+[data-card-frame-family="sentinela"] {--cf-metal:#b9a7e2;--cf-light:#f1e6ff;--cf-dark:#34254b;--cf-accent:#aa89f4;--cf-vector:url('/art/frames/sentinela.svg');}
+.convergence-frame-vector {display:none;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] {
+  --atelier-metal:var(--cf-metal);--atelier-light:var(--cf-light);--atelier-dark:var(--cf-dark);
+  border-color:var(--cf-metal)!important; background:#0b0d12;
+  isolation:isolate;
+  transition:filter 160ms ease,box-shadow 180ms ease,transform 180ms ease;
+}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .convergence-frame-vector,
+.tcg-sentinel.card-atelier-sentinel[data-card-frame-family] .convergence-frame-vector {
+  display:block;position:absolute;inset:0;z-index:13;pointer-events:none;background:var(--cf-vector) center/100% 100% no-repeat;
+}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-frame-ornament,
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-atelier-etch {opacity:0;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-inner {padding:5px;gap:2px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-topline {order:0;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-art-spacer {order:1;min-height:4px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-nameplate {
+  order:2; margin:0; min-width:0; background:linear-gradient(100deg,#0a0c10f7,var(--cf-dark),#0a0c10f7)!important;
+  border:1px solid var(--cf-metal)!important; box-shadow:inset 0 1px color-mix(in srgb,var(--cf-light) 55%,transparent),0 2px 5px #0009;
+  border-radius:3px; padding:3px 4px; backdrop-filter:none;
+}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-name-line p {font-family:Georgia,var(--font-body),serif;color:var(--cf-light);font-weight:800;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-progress-wrap {order:3;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-textbox {order:4;background:linear-gradient(155deg,#f3e7cf,#d5c4a7)!important;border:1px solid var(--cf-metal);color:#241a14!important;padding:3px 4px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-textbox p {color:#241a14!important;text-shadow:none!important;border-color:#45392840;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-bottom {order:5;margin:0;background:#090d12ea!important;border-top-color:var(--cf-metal)!important;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-cost {background:linear-gradient(140deg,var(--cf-light),var(--cf-dark) 32%,#090d15);border:1px solid var(--cf-light);clip-path:polygon(15% 0,85% 0,100% 19%,100% 78%,50% 100%,0 78%,0 19%);border-radius:0;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-cost-reduced {background:linear-gradient(145deg,#adf1cc,#12683e 55%,#073525);}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-atelier-placeholder {background:radial-gradient(ellipse at 50% 37%,var(--cf-dark),#070b11 69%);}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-atelier-placeholder span {top:35%;color:var(--cf-light);filter:drop-shadow(0 0 6px var(--cf-accent));}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-region {border-color:var(--atelier-region);background:#090d15ee;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"] .card-atelier-stat {border-color:var(--cf-metal);color:var(--cf-light);}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"][data-card-size="sm"] .card-inner {padding:3px;gap:1px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"][data-card-size="sm"] .card-nameplate {padding:2px 2px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"][data-card-size="lg"] .card-inner {padding:7px;gap:3px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"][data-card-size="lg"] .card-name-line p {font-size:13px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-variant="standard"][data-card-frame="default"]:is([data-card-state="selected"],[aria-pressed="true"]) {outline:2px solid #ffed9c!important;outline-offset:1px;box-shadow:0 0 16px #ffe285bf,inset 0 0 8px #f5c46b64!important;z-index:16;filter:saturate(1.25) brightness(1.14);}
+.card-shell.card-atelier[data-card-frame-family][data-card-state="targetable"] {outline:2px solid #ffe26b!important;outline-offset:1px;}
+.card-shell.card-atelier[data-card-frame-family][data-card-state="attacking"] {outline:2px solid #fb7185;outline-offset:1px;}
+.card-shell.card-atelier[data-card-frame-family]:focus-visible {outline:2px solid #a5f3fc!important;outline-offset:2px;}
+@media(hover:hover) and (pointer:fine) {
+  .card-shell.card-atelier[data-card-frame-family]:hover,
+  .commander-card-inspect:hover>.card-shell[data-card-frame-family],
+  [data-card-inspector-anchor]:hover>.card-shell[data-card-frame-family] {filter:brightness(1.15) saturate(1.15);z-index:16;outline:1px solid var(--cf-light);outline-offset:1px;}
+  .card-shell.card-atelier[data-card-frame-family]:hover .convergence-frame-vector {filter:drop-shadow(0 0 3px var(--cf-accent));}
+}
+.tcg-sentinel.card-atelier-sentinel[data-card-frame-family] {--atelier-metal:var(--cf-metal);border-color:var(--cf-metal)!important;background:linear-gradient(155deg,var(--cf-dark),#080d14)!important;}
+.tcg-sentinel.card-atelier-sentinel[data-card-frame-family] .tcg-sentinel-loyalty {border-color:var(--cf-light)!important;color:var(--cf-light);background:linear-gradient(155deg,var(--cf-dark),#080d14);}
+.tcg-sentinel.card-atelier-sentinel[data-card-frame-family] .tcg-sentinel-ability {border-color:var(--cf-metal);}
+[data-card-intelligence-panel="true"][data-card-frame-family] {border-color:var(--cf-metal)!important;box-shadow:inset 0 1px var(--cf-light),0 16px 38px #0009;}
+[data-card-intelligence-panel="true"][data-card-frame-family] .card-inspection-header {color:var(--cf-light);}
+[data-tooltip-panel="true"][data-tooltip-selection-preview="true"] {pointer-events:none!important;opacity:.96;}
+@media(prefers-reduced-motion:reduce) {
+  .card-shell.card-atelier[data-card-frame-family],.card-shell.card-atelier[data-card-frame-family] .convergence-frame-vector {transition:none!important;animation:none!important;}
+  .card-shell.card-atelier[data-card-frame-family]:hover {transform:none!important;}
+}

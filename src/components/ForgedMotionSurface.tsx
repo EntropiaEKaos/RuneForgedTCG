@@ -9,6 +9,8 @@ export interface ForgedMotionSurfaceProps extends PropsWithChildren {
   cardDefId?: string;
   unitId?: string;
   rarity?: string;
+  inspectable?: boolean;
+  inspectLabel?: string;
 }
 
 /** Presentation-only card micro-interactions. Never owns gameplay state. */
@@ -19,6 +21,8 @@ export default function ForgedMotionSurface({
   cardDefId,
   unitId,
   rarity,
+  inspectable,
+  inspectLabel,
 }: ForgedMotionSurfaceProps) {
   const reducedMotion = useReducedMotion();
   const enabled = !reducedMotion;
@@ -26,6 +30,9 @@ export default function ForgedMotionSurface({
   return (
     <motion.span
       className={className}
+      tabIndex={inspectable ? 0 : undefined}
+      aria-label={inspectable ? `Inspecionar ${inspectLabel || "carta"}` : undefined}
+      data-card-inspector-anchor={inspectable || undefined}
       data-motion-surface="card"
       data-card-tip-def-id={cardDefId}
       data-unit-id={unitId}

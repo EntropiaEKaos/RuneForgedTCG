@@ -17,6 +17,8 @@ import { cardRulesDescription } from "@/game/reaction-presentation";
 import { cardFaceIdentity } from "./card-face-presentation";
 import "@/app/styles/visual-6-0-card-atelier.css";
 import CardFaceGlyph from "./CardFaceGlyph";
+import { convergenceFrameFamily } from "./card-frame-family";
+import "@/app/styles/visual-7-0-convergence-frames.css";
 
 export const REGION_STYLE: Record<Region, { grad: string; border: string; text: string; ring: string; label: string; aura: string; sigil: string; art: string }> = {
   Emberhold: { grad: "from-orange-500 via-red-700 to-slate-950", border: "border-orange-300/80", text: "text-orange-100", ring: "ring-orange-300", label: "Emberhold", aura: "card-aura-ember", sigil: "🔥", art: "/art/regions/emberhold.svg" },
@@ -64,10 +66,10 @@ export function KeywordChips({ keywords, compact = false }: { keywords: Keyword[
 }
 
 export interface CardViewProps {
-  defId: string; definition?: CardDef; collection?: CardCollectionIdentity | null; unit?: UnitInstance; state?: GameState; size?: "sm" | "md" | "lg"; selected?: boolean; dimmed?: boolean; targetable?: boolean; attacking?: boolean; count?: number; costOverride?: number; className?: string; presentation?: "classic" | "full-art"; onClick?: () => void;
+  defId: string; definition?: CardDef; collection?: CardCollectionIdentity | null; unit?: UnitInstance; state?: GameState; size?: "sm" | "md" | "lg"; selected?: boolean; dimmed?: boolean; targetable?: boolean; attacking?: boolean; count?: number; costOverride?: number; className?: string; presentation?: "classic" | "full-art"; frameRole?: "general"; publicStats?: { power?: number; health?: number; maxHealth?: number; loyalty?: number }; onClick?: () => void;
 }
 
-function CardView({ defId, definition, collection: collectionOverride, unit, state, size = "md", selected, dimmed, targetable, attacking, count, costOverride, className, presentation = "classic", onClick }: CardViewProps) {
+function CardView({ defId, definition, collection: collectionOverride, unit, state, size = "md", selected, dimmed, targetable, attacking, count, costOverride, className, presentation = "classic", frameRole, publicStats, onClick }: CardViewProps) {
   useCatalogRevision();
   const def: CardDef = definition ?? getCard(defId);
   const collection = collectionOverride === undefined ? getCardCollection(def.defId) : collectionOverride;
@@ -92,14 +94,16 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
   const rulesDescription = cardRulesDescription(def);
   const spectrum = "linear-gradient(90deg, " + regions.map((region) => REGION_IDENTITY_STYLE[region].color).join(", ") + ")";
   const dims = size === "sm" ? "w-20 h-28 text-[9px]" : size === "lg" ? "w-40 h-60 text-xs" : "w-28 h-40 text-[10px]";
-  const power = unit ? unit.power : def.power;
-  const health = unit ? unit.health : def.health;
-  const maxHealth = unit ? unit.maxHealth : def.health;
+  const power = publicStats?.power ?? (unit ? unit.power : def.power);
+  const health = publicStats?.health ?? (unit ? unit.health : def.health);
+  const maxHealth = publicStats?.maxHealth ?? (unit ? unit.maxHealth : def.health);
   const keywords = unit ? unit.keywords : def.keywords ?? [];
-  const damaged = unit && health !== undefined && maxHealth !== undefined && health < maxHealth;
+  const damaged = (unit || publicStats) && health !== undefined && maxHealth !== undefined && health < maxHealth;
   const isChamp = Boolean(def.isChampion || unit?.isChampion);
   const leveled = Boolean(unit?.leveled);
   const face = cardFaceIdentity(def, isChamp);
+  const frameFamily = convergenceFrameFamily(face.key, frameRole);
+  const faceLabel = frameRole === "general" && face.key !== "deity" ? "General" : face.name;
   const prog = state && unit ? championProgressView(state, unit) : null;
   const rarity = isChamp ? "card-rarity-champion" : def.type === "Equipment" ? "card-rarity-equipment" : def.type === "Enchantment" || def.type === "Artifact" ? "card-rarity-relic" : "";
   // Antes deste ponto: só Campeão/Equipamento/Relíquia tinham QUALQUER
@@ -115,6 +119,7 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
     <button type="button" onClick={onClick} disabled={!onClick} aria-label={appearance.variantId === "standard" ? def.name : `${def.name} — ${appearance.name}`}
       aria-pressed={selected || undefined}
       data-card-atelier={face.key}
+      data-card-frame-family={frameFamily}
       data-card-size={size}
       data-card-region={def.region.toLowerCase()}
       data-card-region-count={regions.length}
@@ -144,6 +149,7 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
       <div className="card-sheen absolute inset-0" />
       <div className="card-frame-ornament" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="card-atelier-etch" aria-hidden="true" />
+      <div className="convergence-frame-vector" aria-hidden="true" />
       <div className="card-inner relative z-10 flex h-full flex-col p-1.5">
         <div className="card-topline">
           <div className={["card-cost", costOverride !== undefined && costOverride < def.cost ? "card-cost-reduced" : ""].join(" ")}>{costOverride ?? def.cost}</div>
@@ -154,11 +160,11 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
 
         <div className="card-nameplate">
           <div className="card-name-line"><span className="card-name-gem" aria-hidden="true">{face.symbol}</span><p className="truncate font-black leading-tight text-white drop-shadow-lg" title={def.name}>{def.name}</p></div>
-          <p className="card-type" title={`${semanticCardTypeLabel(def)}${def.race ? ` · ${def.race}` : ""} · ${rarityLabel}`}><b>{face.symbol} {face.name}</b><span className="card-rarity-pips" aria-label={rarityLabel}>{"◆".repeat(rarityPresentation.attributes["data-card-rarity-rank"] + 1)}</span></p>
+          <p className="card-type" title={`${semanticCardTypeLabel(def)}${def.race ? ` · ${def.race}` : ""} · ${rarityLabel}`}><b>{face.symbol} {faceLabel}</b><span className="card-rarity-pips" aria-label={rarityLabel}>{"◆".repeat(rarityPresentation.attributes["data-card-rarity-rank"] + 1)}</span></p>
           {presentation === "classic" && size !== "sm" && <span className={`card-role card-role-${role.id}`} title={`Função estratégica da carta · ${rarityLabel}${def.race ? ` · ${def.race}` : ""}`}><i>{role.icon}</i>{role.label}</span>}
         </div>
 
-        <div className="min-h-0 flex-1" />
+        <div className="card-art-spacer min-h-0 flex-1" />
 
         {prog && !prog.leveled && size !== "sm" && (
           <div className="card-progress-wrap"><span>{prog.current}/{prog.goal}</span><div className="card-progress"><div style={{ width: `${Math.min(100, Math.round((prog.current / prog.goal) * 100))}%` }} /></div></div>
@@ -169,9 +175,9 @@ function CardView({ defId, definition, collection: collectionOverride, unit, sta
         <div className="card-bottom">
           <KeywordChips keywords={keywords} compact={size === "sm"} />
           {def.type === "Unit" && <div className="card-stats"><span className="stat-power" title={`Poder: ${power ?? 0}`}>{power}</span><span className={damaged ? "stat-health damaged" : "stat-health"} title={`Vida: ${health ?? 0}/${maxHealth ?? 0}`}>{health}</span></div>}
-          {(def.type === "Artifact" || def.type === "Enchantment") && <span className="card-atelier-stat card-integrity" title={`Integridade: ${unit?.health ?? def.maxHealth ?? 3}`}>⛨ {unit?.health ?? def.maxHealth ?? 3}</span>}
+          {(def.type === "Artifact" || def.type === "Enchantment") && <span className="card-atelier-stat card-integrity" title={`Integridade: ${publicStats?.health ?? unit?.health ?? def.maxHealth ?? 3}`}>⛨ {publicStats?.health ?? unit?.health ?? def.maxHealth ?? 3}</span>}
           {def.type === "Equipment" && def.equipment && <span className="card-atelier-stat card-equipment-stat" title="Bônus de poder / vida">{def.equipment.buffPower >= 0 ? "+" : ""}{def.equipment.buffPower}/{def.equipment.buffHealth >= 0 ? "+" : ""}{def.equipment.buffHealth}</span>}
-          {def.type === "Sentinela" && def.sentinela && <span className="card-atelier-stat card-loyalty" title="Lealdade inicial">♜ {def.sentinela.startingLoyalty}</span>}
+          {def.type === "Sentinela" && def.sentinela && <span className="card-atelier-stat card-loyalty" title={publicStats?.loyalty !== undefined ? "Lealdade atual" : "Lealdade inicial"}>♜ {publicStats?.loyalty ?? def.sentinela.startingLoyalty}</span>}
           {def.type === "Spell" && <span className="card-speed"><b>✦</b>{semanticType?.key === "ritual" ? "PRINCIPAL" : def.speed === "Fast" ? "RÁPIDO" : def.speed === "Burst" ? "EXPLOSÃO" : "FEITIÇO"}</span>}
         </div>
       </div>

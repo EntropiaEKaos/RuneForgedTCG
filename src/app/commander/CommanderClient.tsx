@@ -375,7 +375,7 @@ export default function CommanderClient(){
   }
   const visibleHandActions=Object.fromEntries((viewerRuntime?.hand||[]).map(card=>{
     const {definition,canStage,reactive,needsTarget}=handAction(card);
-    return [card.instanceId,{enabled:!busy&&canStage,label:reactive?"Responder":needsTarget?"Alvo":"Jogar",play:()=>void playHandCard(card,definition)}];
+    return [card.instanceId,{enabled:!busy&&canStage,selected:card.instanceId===pendingSpellInstanceId,label:reactive?"Responder":needsTarget?"Alvo":"Jogar",play:()=>void playHandCard(card,definition)}];
   }));
 
   return <main className="grandhall-commander-client min-h-screen bg-[#06090e] text-slate-100" data-commander-room-state={room?.state??"lobby"}>

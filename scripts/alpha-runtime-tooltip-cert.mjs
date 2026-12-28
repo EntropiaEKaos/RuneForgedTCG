@@ -277,6 +277,17 @@ async function playPriority(cdp) {
 
   const targetSelector = 'button[data-card-state="targetable"]:not(:disabled)';
   if (await evalJs(cdp, `Boolean(document.querySelector(${JSON.stringify(targetSelector)}))`)) {
+    // A genuine selected hand card may expose the new non-blocking preview.
+    const selected = await evalJs(cdp, `Boolean(document.querySelector('.tcg-hand [aria-pressed="true"][data-card-frame-family]'))`);
+    if (selected) {
+      await waitSel(cdp, '[data-tooltip-selection-preview="true"]', 3000);
+      const preview = await evalJs(cdp, `(()=>{const p=document.querySelector('[data-tooltip-selection-preview="true"]');const r=p.getBoundingClientRect();return {pointer:getComputedStyle(p).pointerEvents,fit:r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}})()`);
+      assert.equal(preview.pointer,"none");
+      assert.ok(preview.fit,"selected 1v1 card tooltip must remain within viewport");
+      await mkdir(outputDir,{recursive:true});
+      const shot=await cdp.call("Page.captureScreenshot",{format:"png",fromSurface:true,captureBeyondViewport:false});
+      await writeFile(join(outputDir,"05d-1v1-selected-frame-tooltip.png"),Buffer.from(shot.data,"base64"));
+    }
     assert.equal(await clickSel(cdp, targetSelector), true, `could not resolve target after playing ${chosen}`);
     await sleep(420);
   }
