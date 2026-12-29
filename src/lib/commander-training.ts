@@ -51,7 +51,7 @@ export async function createCommanderTraining(seed:number,danceGeneral?:string):
   let envelope=await createCommanderCombatEnvelope(`training-${normalized}`,0,normalized,players);
   for(let i=0;i<64;i++){
     const hand=envelope.zones.p1.hand.map(c=>getCard(c.defId));
-    if(hand.some(c=>c.type==='Unit'&&c.cost<=1)&&hand.some(c=>c.type==='Spell'))break;
+    if(hand.some(c=>c.type==='Unit'&&c.cost<=1&&(!danceGeneral||c.activatedAbilities?.length))&&hand.some(c=>c.type==='Spell'))break;
     if(i<63)envelope=await createCommanderCombatEnvelope(`training-${normalized}`,0,(normalized+i+1)>>>0,players);
   }
   return {envelope,players,seed:normalized,lastAction:'Treinamento iniciado. Sua primeira prioridade está aberta.',botStreak:0,halted:false};

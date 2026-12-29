@@ -68,6 +68,7 @@ async function main(){
   const general=DANCE_MACABRE_CARDS.find(c=>c.race===race&&c.type==="Unit"&&c.isLegend)!;
   let dmc=await createCommanderTraining(77,general.defId),plays=0,casts=0,bots=0;
   assert.equal(dmc.players[0].generalDefId,general.defId);
+  assert(dmc.envelope.zones.p1.hand.some(c=>{const d=getCard(c.defId);return d.type==="Unit"&&d.cost<=1&&d.activatedAbilities?.length;}),race+" opening contains an activated 1-mana creature");
   assert(dmc.players.every(p=>p.playerId<0&&p.deckCards.length===60&&p.deckCards.every(id=>id.startsWith("dmc_"))));
   for(let i=0;i<720;i++){
    const m=dmc.envelope.match;if(m.status==="completed"||dmc.halted)break;

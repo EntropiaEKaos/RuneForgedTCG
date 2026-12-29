@@ -31,7 +31,7 @@ node --import tsx src/game/dance-macabre.test.ts
 A ferramenta exporta arquivos; a importação duplicada como carta customizada é recusada. A sincronização administrativa do baseline cadastra Dance Macabre e seus metadados de coleção. Na Academia Commander, escolha um dos 54 Generais para um baralho de 60 cartas integrado ao motor e três bots. Nenhum saldo, carta ou partida é persistido. Compra em packs genéricos e forja de DMC permanecem bloqueadas enquanto se valida o balanceamento. Arte individual e novas primitivas do motor ficam para próxima evolução.
 
 ## Habilidades ativadas — playtest
-18 criaturas (8 regulares e 10 Generais) receberam uma habilidade manual cada, preservando todos os gatilhos originais. Custos e limite de uma vez por rodada são validados pelo motor existente, inclusive no Commander com prioridade circular. Os botões de ativação e tooltips já existentes apresentam custos e efeitos. Filtre "Habilidades ativadas (criaturas)" na galeria e selecione um General na Academia; o deck de treino inclui duas criaturas ativáveis da raça preferida.
+18 criaturas (8 regulares e 10 Generais) receberam uma habilidade manual cada, preservando todos os gatilhos originais. Custos e limite de uma vez por rodada são validados pelo motor existente, inclusive no Commander com prioridade circular. Os botões de ativação e tooltips já existentes apresentam custos e efeitos. Filtre "Habilidades ativadas (criaturas)" na galeria e selecione um General na Academia; o deck de treino inclui duas criaturas ativáveis da raça preferida e procura uma criatura ativável de 1 mana na mão inicial.
 
 - **Acólito da Taça Rubra:** 2 mana + exaurir, cura 2 do Nexus.
 - **Vespera, Rainha do Cálice:** 3 mana + exaurir, causa 2 ao Nexus inimigo escolhido e cura 2.
