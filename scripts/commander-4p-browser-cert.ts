@@ -305,9 +305,9 @@ async function setInputValue(cdp:CdpClient,selector:string,value:string){
 }
 
 async function setGeneral(cdp:CdpClient,defId:string){
-  await waitUntil(()=>evaluate(cdp,`Boolean(document.querySelector('select option[value="${defId}"]'))`),`Commander General option ${defId}`);
+  await waitUntil(()=>evaluate(cdp,`Boolean(document.querySelector('#commander-loadout-general option[value="${defId}"]'))`),`Commander General option ${defId}`);
   const changed=await evaluate<boolean>(cdp,`(()=>{
-    const select=document.querySelector('select');
+    const select=document.querySelector('#commander-loadout-general');
     if(!select)return false;
     const descriptor=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
     descriptor?.set?.call(select,${JSON.stringify(defId)});
