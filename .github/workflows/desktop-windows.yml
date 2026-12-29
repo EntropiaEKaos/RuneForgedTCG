@@ -1,0 +1,89 @@
+name: FORGED Desktop Windows
+on:
+  push:
+    branches: ['engineering/forged-desktop-1-0']
+    paths: ['desktop/**', '.github/workflows/desktop-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forged-desktop-windows
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22.23.2
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - run: npm run package:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Install and launch actual Windows client
+        shell: pwsh
+        run: |
+          $installer = Join-Path (Get-Location) 'dist/FORGED-Setup-1.0.0-x64.exe'
+          if (!(Test-Path $installer)) { throw 'Installer missing' }
+          $setup = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Install failed: $($setup.ExitCode)" }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs/FORGED'
+          $exe = Join-Path $dir 'FORGED.exe'
+          if (!(Test-Path $exe)) { throw "Installed app missing: $exe" }
+          $env:FORGED_SMOKE_RESULT = Join-Path $env:RUNNER_TEMP 'forged-smoke.json'
+          $proc = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru
+          if (!$proc.WaitForExit(180000)) { Stop-Process -Id $proc.Id -Force; throw 'Client timeout' }
+          if (!(Test-Path $env:FORGED_SMOKE_RESULT)) { throw 'Smoke result missing' }
+          $report = Get-Content $env:FORGED_SMOKE_RESULT -Raw
+          Write-Host $report
+          if ($proc.ExitCode -ne 0 -or !(($report | ConvertFrom-Json).ok)) { throw 'Client E2E failed' }
+          $uninstall = Get-ChildItem -LiteralPath $dir -Filter 'Uninstall*.exe' | Select-Object -First 1
+          if (!$uninstall) { throw 'Uninstaller missing' }
+          $remove = Start-Process -FilePath $uninstall.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Uninstall failed: $($remove.ExitCode)" }
+          $hash = (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path 'dist/FORGED-Setup-1.0.0-x64.exe.sha256' -Value "$hash  FORGED-Setup-1.0.0-x64.exe" -Encoding ascii
+          Copy-Item $env:FORGED_SMOKE_RESULT 'dist/windows-smoke.json'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forged-windows-1.0.0
+          path: |
+            desktop/dist/FORGED-Setup-1.0.0-x64.exe
+            desktop/dist/FORGED-Setup-1.0.0-x64.exe.sha256
+            desktop/dist/windows-smoke.json
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/engineering/forged-desktop-1-0'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: forged-windows-1.0.0
+          path: dist
+      - name: Publish immutable alpha release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c FORGED-Setup-1.0.0-x64.exe.sha256
+          if gh release view desktop-v1.0.0 >/dev/null 2>&1; then
+            echo "Release already exists. Increment the version for a new release."
+            exit 1
+          fi
+          gh release create desktop-v1.0.0 FORGED-Setup-1.0.0-x64.exe FORGED-Setup-1.0.0-x64.exe.sha256 windows-smoke.json \
+            --target "$GITHUB_SHA" --prerelease --title 'FORGED Desktop 1.0.0 · Windows Alpha' \
+            --notes 'Cliente oficial Windows 10/11 x64, conectado ao mesmo servidor. Instalação e abertura testadas em CI. Alpha sem assinatura Authenticode; verifique o SHA-256. Atualizações de conteúdo são recebidas do servidor. Requer internet.'

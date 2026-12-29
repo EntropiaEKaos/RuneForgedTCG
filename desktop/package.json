@@ -1,0 +1,47 @@
+{
+  "name": "forged-desktop",
+  "version": "1.0.0",
+  "description": "Cliente oficial do FORGED: The Convergence para Windows",
+  "author": "EntropiaEKaos",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test policy.test.cjs",
+    "package:win": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.com.forgedconvergence.client",
+    "productName": "FORGED",
+    "files": [
+      "main.cjs",
+      "policy.cjs",
+      "offline.html",
+      "icon.svg",
+      "icon.ico",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico",
+      "artifactName": "FORGED-Setup-${version}-x64.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FORGED",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": false
+    }
+  }
+}

@@ -93,6 +93,10 @@ export default async function HomePage() {
                 <Link href="/profile" className="border border-white/10 bg-black/20 px-5 py-4 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 transition hover:border-amber-100/20 hover:text-amber-100">MEU PERFIL</Link>
                 <Link href="/modes" className="border border-amber-200/25 bg-black/30 px-5 py-4 text-[11px] font-bold uppercase tracking-[.12em] text-amber-100 transition hover:border-amber-100/60">TODOS OS MODOS →</Link>
               </div>
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-l border-amber-200/30 pl-4">
+                <a data-forged-desktop-download href="https://github.com/EntropiaEKaos/RuneForgedTCG/releases/download/desktop-v1.0.0/FORGED-Setup-1.0.0-x64.exe" className="inline-flex min-h-11 items-center gap-2 border border-amber-200/35 bg-amber-200/10 px-4 py-3 text-xs font-black uppercase tracking-wide text-amber-100 transition hover:bg-amber-200/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"><span aria-hidden="true">↓</span> Baixar FORGED para Windows</a>
+                <div className="text-xs leading-5 text-slate-400"><p>Cliente Alpha 1.0.0 · Windows 10/11 (64 bits) · Online</p><a className="underline underline-offset-2 hover:text-amber-100" href="https://github.com/EntropiaEKaos/RuneForgedTCG/releases/tag/desktop-v1.0.0">Notas, código e SHA-256</a><span> · Instalador ainda sem assinatura digital.</span></div>
+              </div>
             </div>
             <div className="rf-home-mode-strip" aria-label="Escolha seu campo de batalha">
               <Link href="/pvp" className="rf-home-mode" data-mode="duel"><span className="rf-home-mode-sigil" aria-hidden="true">⚔︎</span><span><strong>Duelo Casual</strong><small>1 contra 1 · Sala online</small></span><b aria-hidden="true">→</b></Link>

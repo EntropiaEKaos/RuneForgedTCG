@@ -28,3 +28,6 @@ Thumbs.db
 # local uploaded assets are ephemeral and never source-controlled
 public/uploads/admin/*
 !public/uploads/admin/.gitkeep
+
+# Native desktop distribution artifacts
+desktop/dist/
