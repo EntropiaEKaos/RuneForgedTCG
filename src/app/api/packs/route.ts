@@ -16,6 +16,7 @@ import { getRuntimePacks } from "@/lib/control-plane";
 import { loadGameConfig } from "@/game/settings";
 import { economyOperationId, runIdempotentEconomyAction } from "@/lib/economy-idempotency";
 import { createPackCollectibleAsset } from "@/lib/card-cosmetic-service";
+import { assertPackRarityPools, PackPoolUnavailableError } from "@/lib/pack-pool-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +90,9 @@ export async function POST(req: NextRequest) {
           Epic: collectibleCards.filter((c) => c.rarity === "Epic"),
           Legend: collectibleCards.filter((c) => c.rarity === "Legend"),
         };
+        // Never commit pack consumption when a configured rarity cannot deliver a card.
+        // Throwing also rolls back the idempotency receipt and the inventory mutation.
+        assertPackRarityPools(packDef, byRarity);
         const received: string[] = [];
         let dustBonus = 0;
         const packSeed = randomInt(1, 0x7fffffff);
@@ -102,7 +106,8 @@ export async function POST(req: NextRequest) {
             rarity = hasGuaranteed ? rollRarity(packDef.dropRates, randomValue()) : guaranteed;
           } else rarity = rollRarity(packDef.dropRates, randomValue());
           const pool = byRarity[rarity];
-          if (pool.length) received.push(pool[Math.floor(randomValue() * pool.length)].defId);
+          if (!pool.length) throw new PackPoolUnavailableError(packDef.id, rarity);
+          received.push(pool[Math.floor(randomValue() * pool.length)].defId);
         }
 
         const mintedAssets: Array<{ assetId: number; defId: string; variantId: string; frameId: string; finish: string; serialNumber: number | null }> = [];
@@ -151,6 +156,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ ok: true, newGold: result.newGold, duplicate: result.duplicate });
   } catch (error) {
     if (error instanceof Error && error.message === "OPERATION_ID_REUSED_FOR_DIFFERENT_ACTION") return Response.json({ ok: false, error: "Operation id was already used for a different economy action" }, { status: 409 });
+    if (error instanceof PackPoolUnavailableError) {
+      console.warn("[packs] pool unavailable", { packId: error.packId, rarity: error.rarity });
+      return Response.json({ ok: false, error: "Este pacote está temporariamente indisponível. Nenhum pacote foi consumido.", code: "PACK_POOL_UNAVAILABLE" }, { status: 503, headers: { "retry-after": "60" } });
+    }
     console.error("[packs] mutation failed", error);
     return Response.json({ ok: false, error: "Internal server error" }, { status: 500 });
   }
