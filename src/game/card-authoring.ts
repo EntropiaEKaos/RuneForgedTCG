@@ -31,7 +31,7 @@ import { COUNTER_FILTER_KEYS, UNCOUNTERABLE_RULE_KEY } from "./counter-rules";
 export const CARD_REGIONS = ["Emberhold", "Tidecall", "Ironwood", "Voidborn", "Florestia", "Tempestade"] as const satisfies readonly Region[];
 export const CARD_TYPES = ["Unit", "Spell", "Enchantment", "Artifact", "Equipment", "Sentinela"] as const satisfies readonly CardType[];
 export const CARD_RARITIES = ["Common", "Rare", "Epic", "Legend"] as const satisfies readonly Rarity[];
-export const CARD_RACES = ["Dragon", "Sprite", "Beast", "Voidling", "Warrior", "Elemental", "Spirit", "Besta", "Tempesteiro", "Anjo"] as const satisfies readonly Race[];
+export const CARD_RACES = ["Dragon", "Sprite", "Beast", "Voidling", "Warrior", "Elemental", "Spirit", "Besta", "Tempesteiro", "Anjo", "Vampire", "Werewolf", "Ghost", "Zombie"] as const satisfies readonly Race[];
 export const CARD_KEYWORDS = CANONICAL_KEYWORDS;
 export const CARD_EFFECT_KINDS = [
   "damageUnit", "damageNexus", "healUnit", "healNexus", "buffUnit", "buffSelf",

@@ -74,7 +74,11 @@ export type Race =
   | "Spirit"
   | "Besta"
   | "Tempesteiro"
-  | "Anjo";
+  | "Anjo"
+  | "Vampire"
+  | "Werewolf"
+  | "Ghost"
+  | "Zombie";
 
 /**
  * Palavras-chave de jogo.

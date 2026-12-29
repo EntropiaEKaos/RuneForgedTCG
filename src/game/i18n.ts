@@ -29,6 +29,7 @@ export const NOME_RACA: Record<Race, string> = {
   Besta:       "Besta",
   Tempesteiro: "Tempesteiro",
   Anjo:        "Anjo",
+  Vampire: "Vampiro", Werewolf: "Lobisomem", Ghost: "Fantasma", Zombie: "Zumbi",
 };
 
 /** Emoji de cada Raça. */
@@ -43,6 +44,7 @@ export const EMOJI_RACA: Record<Race, string> = {
   Besta:       "🦌",
   Tempesteiro: "⚡",
   Anjo:        "🦅",
+  Vampire: "🦇", Werewolf: "🐺", Ghost: "👻", Zombie: "🪦",
 };
 
 /** Nome em português de cada Palavra-chave. */

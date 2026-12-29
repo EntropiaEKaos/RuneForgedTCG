@@ -274,4 +274,8 @@ export const RACE_INFO: Record<string, { name: string; icon: string }> = {
   Warrior: { name: "Warrior", icon: "⚔️" },
   Elemental: { name: "Elemental", icon: "🔥" },
   Spirit: { name: "Spirit", icon: "👻" },
+  Vampire: { name: "Vampiro", icon: "🦇" },
+  Werewolf: { name: "Lobisomem", icon: "🐺" },
+  Ghost: { name: "Fantasma", icon: "👻" },
+  Zombie: { name: "Zumbi", icon: "🪦" },
 };
