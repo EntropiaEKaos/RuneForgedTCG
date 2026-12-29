@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createCommanderTraining,trainingRoom,trainingHumanCommand,trainingBotStep} from './commander-training';
 import {getCard} from '@/game/cards';
+import {DANCE_MACABRE_CARDS,DANCE_RACES} from '@/game/cards/dance-macabre';
 Object.defineProperty(globalThis,'window',{value:{},configurable:true});
 async function main(){
  const start=await createCommanderTraining(42),same=await createCommanderTraining(42);
@@ -60,5 +61,26 @@ async function main(){
  assert.equal(full.envelope.match.status,"completed","complete practice game must reach a winner");
  assert.ok(full.envelope.match.winner);assert.ok(!full.halted);assert.ok(plays>0&&attacks>0&&blocks>0&&casts>0);
  console.log("COMMANDER TRAINING COMPLETE MATCH PASS",{winner:full.envelope.match.winner,round:full.envelope.match.turn.round,revisions:full.envelope.protocol.revision,plays,attacks,blocks,casts});
+
+ // Actual DMC practice uses four separate legal commander decks, no player
+ // identity or collection mutations, and allows casting its legendary General.
+ for(const race of DANCE_RACES){
+  const general=DANCE_MACABRE_CARDS.find(c=>c.race===race&&c.type==="Unit"&&c.isLegend)!;
+  let dmc=await createCommanderTraining(77,general.defId),plays=0,casts=0,bots=0;
+  assert.equal(dmc.players[0].generalDefId,general.defId);
+  assert(dmc.players.every(p=>p.playerId<0&&p.deckCards.length===60&&p.deckCards.every(id=>id.startsWith("dmc_"))));
+  for(let i=0;i<720;i++){
+   const m=dmc.envelope.match;if(m.status==="completed"||dmc.halted)break;
+   if(m.resolution.priority.holder!=="p1"){dmc=trainingBotStep(dmc);if(dmc.lastAction.includes("jogou"))bots++;continue;}
+   if(m.turn.activeSeat==="p1"&&(m.phase==="main_1"||m.phase==="main_2")&&!m.resolution.stack.items.length){
+    if(m.generals.p1.location==="general_zone"&&m.seats.p1.mana>=general.cost){try{dmc=trainingHumanCommand(dmc,"cast_general",{});casts++;continue;}catch{/* legal test continues */}}
+    const unit=dmc.envelope.zones.p1.hand.find(c=>getCard(c.defId).type==="Unit"&&getCard(c.defId).cost<=m.seats.p1.mana);
+    if(unit){try{dmc=trainingHumanCommand(dmc,"play_card",{instanceId:unit.instanceId});plays++;continue;}catch{/* legal test continues */}}
+   }
+   dmc=trainingHumanCommand(dmc,"pass_priority");
+  }
+  assert(!dmc.halted,dmc.lastAction);assert(plays>0&&bots>0&&casts>0,race+" DMC must show actual human/bot plays and General cast");assert(dmc.envelope.match.turn.round>=2);
+  console.log("DMC PRACTICE",race,{plays,bots,casts,round:dmc.envelope.match.turn.round});
+ }
 
 } void main().catch(e=>{console.error(e);process.exit(1)});

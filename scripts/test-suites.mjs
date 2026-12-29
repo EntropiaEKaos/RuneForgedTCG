@@ -108,6 +108,7 @@ export const behavioralTests = [
   "src/lib/p2p-marketplace.test.ts",
   "src/lib/operational-logger.test.ts",
   "src/lib/pack-live-ops.test.ts",
+  "src/lib/pack-pool-validation.test.ts",
   "src/lib/pool-workers.test.ts",
   "src/lib/production-gameplay-2.56.test.ts",
   "src/lib/pvp-client.test.ts",

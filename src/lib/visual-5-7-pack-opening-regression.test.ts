@@ -68,8 +68,8 @@ assert.equal(
 );
 assert.equal(
   gitBlobSha(packRoutePath),
-  "ed6140445162332c2ab4cba1e8abae954e9d7309",
-  "Visual 5.7 must not modify authoritative /api/packs economy, odds or minting behavior",
+  "b92550c7d1cac4c3e185eed2c5a5050ccf4538b3",
+  "Authorized 29/12 pack safety and DMC pool isolation; original Visual 5.7 blob ed614044 preserved in history",
 );
 
 for (const authorityContract of [
@@ -87,6 +87,9 @@ for (const authorityContract of [
 
 for (const packAuthority of [
   'runIdempotentEconomyAction',
+  'assertPackRarityPools(packDef, byRarity)',
+  'PACK_POOL_UNAVAILABLE',
+  'getCardCollection(c.defId)?.key !== "dance-macabre"',
   'actionFingerprint = `pack:${action}:${packId}`',
   'rollRarity(packDef.dropRates, randomValue())',
   'createPackCollectibleAsset',
