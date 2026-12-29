@@ -71,10 +71,10 @@ function common(name:string,race:People,rarity:Rarity,cost:number,regions:Region
  return {defId:"dmc_"+slug(name),name,...identity(regions),rarity,cost,emoji:houses[race].emoji,description,flavor:houses[race].story,collectible:true};
 }
 function mechanic(key:string,trigger:TriggerWhen,condition:MechanicCondition,effect:CardEffect):CardMechanic{return {key,trigger,condition,effect};}
-function unit(name:string,race:People,regions:Region[],i:number,legend:boolean,partner:People,dual=false):CardDef{
+function unit(name:string,race:People,regions:Region[],i:number,legend:boolean,partner:People,dual=false,allianceSlot?:number):CardDef{
  // 27 regular slots follow a nine-role curve, then nine legendary generals.
  const k=i%9,tier=Math.floor(i/9),cost=legend?5+k%4:1+k%4+tier;
- const rarity:Rarity=legend?"Legend":tier===0?"Common":tier===1?"Rare":"Epic";
+ const rarity:Rarity=legend?"Legend":allianceSlot!==undefined?(allianceSlot<4?"Common":allianceSlot<6?"Rare":"Epic"):(i<15?"Common":i<24?"Rare":"Epic");
  const p=Math.max(1,cost-(k%3===0?1:2)),h=Math.max(2,cost+(k%3===1?1:0));
  const m:CardMechanic[]=[];
  const traits:Keyword[]=[];
@@ -136,7 +136,7 @@ function spell(name:string,race:People,regions:Region[],i:number,partner:People,
  {cost:7,e:chain(buff([race,partner],2,1),effect("draw",1))},
  ];
  const slot=pair?allies[i]:pool[i];
- const rarity:Rarity=i<(pair?2:6)?"Common":i<(pair?5:12)?"Rare":"Epic";
+ const rarity:Rarity=i<(pair?3:10)?"Common":i<(pair?6:15)?"Rare":"Epic";
  const speed="speed" in slot && (slot.speed==="Fast"||slot.speed==="Burst")?slot.speed:undefined;
  return {...common(name,race,rarity,slot.cost,regions,effectText(slot.e)+"."),
  type:"Spell",spell:slot.e,...(speed?{speed}:{}),strategicRole:i%3===0?"engine":"utility"};
@@ -165,7 +165,7 @@ function makeCollection():CardDef[]{
  }
  DANCE_ALLIANCES.forEach(([a,b],j)=>{
  const n=names(ALLIANCE_NAMES[j],20),regions=[houses[a].regions[0],houses[b].regions[0]];
- for(let i=0;i<10;i++){const race=i%2===0?a:b,partner=race===a?b:a;out.push(unit(n[i],race,regions,i>=7?27+i-7:i+9,i>=7,partner,i===2||i===6||i===9));}
+ for(let i=0;i<10;i++){const race=i%2===0?a:b,partner=race===a?b:a;out.push(unit(n[i],race,regions,i>=7?27+i-7:i+9,i>=7,partner,i===2||i===6||i===9,i));}
  for(let i=0;i<7;i++)out.push(spell(n[10+i],a,regions,i,b,true));
  out.push(allianceRelic(n[17],a,b,regions,0),allianceRelic(n[18],a,b,regions,1),sentinel(n[19],a,b,regions));
  });

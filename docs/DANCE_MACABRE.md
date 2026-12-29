@@ -9,6 +9,8 @@
 | Cada uma das seis alianças | 20 | 10 | 3 |
 | Total | 360 | 204 | 54 |
 
+Raridades: 142 comuns, 94 raras, 64 épicas, 60 lendárias (54 criaturas e 6 Sentinelas).
+
 114 feitiços, 18 artefatos, 14 encantamentos, 4 equipamentos e 6 Sentinelas completam as 204 unidades. Cada carta possui nome, identificador permanente, custo, raridade, regras compiladas e texto temático. Os 54 Generais são criaturas lendárias com um segundo gatilho que recompensa combinação de raças e feitiços conjurados.
 
 - Vampiros: Vampírico, proteção do Nexus e alianças de sangue.
