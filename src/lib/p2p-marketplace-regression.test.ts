@@ -119,7 +119,7 @@ function main() {
   assert.match(studioApi, /Publisher role required to change a live cosmetic/, "live cosmetic publication must remain publisher-gated");
   assert.match(studioApi, /exceed 1,000,000 PPM/, "Studio must reject cosmetic pack pools above 100%");
   assert.match(studioApi, /cardExistsForCosmeticAuthoring/, "cosmetic drafts must validate persisted authoring identity separately from runtime publication");
-  assert.match(studioApi, /baseCardsOnly\(\)/, "base cards must remain valid cosmetic authoring targets");
+  assert.match(studioApi, /codeAuthoredCards\(\)/, "all code-authored cards including Vanilla and Dance Macabre must remain valid cosmetic authoring targets");
   assert.match(studioApi, /customCards\.defId/, "saved custom-card drafts must be valid cosmetic authoring targets before gameplay publication");
   assert.doesNotMatch(studioApi, /allCards\(\)/, "cosmetic draft authoring must not require a card to be runtime-enabled");
   const studio = read("src/app/admin/studio/cards/CardAuthoringStudio.tsx");

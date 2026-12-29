@@ -11,7 +11,7 @@ import {
   customCards,
 } from "@/db/schema";
 import { CARD_EFFECT_KINDS, CARD_KEYWORDS } from "@/game/card-authoring";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { buildCardDependencyGraph } from "@/game/content-dependency-graph";
 import { analyzeDependencyImpact, type ImpactTargetKind } from "@/game/content-dependency-impact";
 import {
@@ -137,7 +137,7 @@ export async function GET(req: NextRequest) {
       }).from(adminCardLabRuns).orderBy(desc(adminCardLabRuns.createdAt)).limit(1000),
     ]);
 
-    const baseCards = baseCardsOnly();
+    const baseCards = codeAuthoredCards();
     const cards: CardDef[] = [...baseCards, ...customRows.map((row) => row.data as CardDef)];
     const graph = buildCardDependencyGraph(cards);
     const impact = analyzeDependencyImpact(graph, { kind: kindParam, key });

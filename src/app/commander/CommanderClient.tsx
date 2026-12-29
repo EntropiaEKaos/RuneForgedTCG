@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { isFourPlayerSpellChainSupported } from "@/game/four-player-spell-contract";
 import CommanderBattlefield4P from "./CommanderBattlefield4P";
 import CommanderTrainingGuide, { type TrainingMilestone } from "./CommanderTrainingGuide";
-import { baseCardsOnly } from "@/game/cards";
+import { DANCE_MACABRE_CARDS } from "@/game/cards/dance-macabre";
+import { codeAuthoredCards } from "@/game/cards";
 import type { CommanderTraining } from "@/lib/commander-training";
 import "./commander-training.css";
 type TrainingRuntime = typeof import("@/lib/commander-training");
@@ -93,9 +94,10 @@ export default function CommanderClient(){
   const [trainingGuide,setTrainingGuide]=useState(true);
   const [trainingMilestones,setTrainingMilestones]=useState<TrainingMilestone[]>([]);
   const [trainingStarting,setTrainingStarting]=useState(false);
+  const [danceGeneral,setDanceGeneral]=useState(DANCE_MACABRE_CARDS.find(c=>c.type==="Unit"&&c.isLegend)!.defId);
   const [trainingPaused,setTrainingPaused]=useState(false);
   const room:Room|null=useMemo(()=>training&&trainingRuntime?mutableProjection(trainingRuntime.trainingRoom(training)):liveRoom,[training,trainingRuntime,liveRoom]);
-  const practiceCollection:CollectionCard[]=useMemo(()=>baseCardsOnly().map(c=>({...c,owned:0})),[]);
+  const practiceCollection:CollectionCard[]=useMemo(()=>codeAuthoredCards().map(c=>({...c,owned:0})),[]);
   const collection=training?practiceCollection:ownedCollection;
   const [joinCode,setJoinCode]=useState("");
   const [pendingSpellInstanceId,setPendingSpellInstanceId]=useState<string|null>(null);
@@ -195,13 +197,13 @@ export default function CommanderClient(){
     return()=>window.clearInterval(id);
   },[room?.combat?.priorityDeadlineAt]);
 
-  async function startTraining(withGuide=true){
+  async function startTraining(withGuide=true,generalId?:string){
     if(trainingStarting)return;
     setTrainingStarting(true);setError("");
     try{
       const runtime=await import("@/lib/commander-training");
       const seed=Date.now()>>>0;
-      const next=await runtime.createCommanderTraining(seed);
+      const next=await runtime.createCommanderTraining(seed,generalId);
       setTrainingRuntime(runtime);setTraining(next);setTrainingGuide(withGuide);
       setTrainingMilestones([]);setTrainingPaused(false);setRoom(null);clearPendingCombatIntent();
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar o treino.");}
@@ -483,6 +485,10 @@ export default function CommanderClient(){
           <div><span className="commander-training-tag">Academia do Nexus</span><h2>Aprenda Commander jogando</h2><p>Entre sozinho com um deck de prática e enfrente três bots na mesa de quatro jogadores. Tutorial interativo por fase, sem relógio, sem custo e sem afetar ranking, coleção ou economia.</p></div>
           <div className="commander-training-actions"><button className="btn-primary" disabled={trainingStarting} onClick={()=>void startTraining(true)}>{trainingStarting?"Preparando treino…":"Iniciar tutorial contra 3 bots"}</button><button className="btn-ghost" disabled={trainingStarting} onClick={()=>void startTraining(false)}>Treinar sem guia</button></div>
         </article>
+        <article className="commander-training-entry" data-dance-macabre-training>
+          <div><span className="commander-training-tag">Dance Macabre · Playtest</span><h2>Teste os 54 Generais lendários</h2><p>Escolha seu General. Jogue gratuitamente contra três bots, com decks de teste da nova coleção e sem alterar sua conta.</p></div>
+          <div className="commander-training-actions"><select aria-label="General Dance Macabre" value={danceGeneral} onChange={e=>setDanceGeneral(e.target.value)} className="rounded border border-rose-500/30 bg-[#170b15] px-3 py-3">{DANCE_MACABRE_CARDS.filter(c=>c.type==="Unit"&&c.isLegend).map(c=><option key={c.defId} value={c.defId}>{c.name}</option>)}</select><button className="btn-primary" disabled={trainingStarting} onClick={()=>void startTraining(true,danceGeneral)}>Testar Dance Macabre</button></div>
+        </article>
       </section>}
       {room ? <section className="grandhall-commander-room mt-7 grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
         <div className="grandhall-commander-room-main border border-white/10 bg-white/[.025] p-6">
@@ -512,7 +518,7 @@ export default function CommanderClient(){
               pendingTarget={Boolean(pendingSpellInstanceId||pendingAbility)} availableCards={Object.values(visibleHandActions).some(action=>action.enabled)}
               complete={combat.status==="completed"} winnerSeat={combat.winnerSeat} humanEliminated={Boolean(viewerRuntime?.eliminated)}
               botName={priorityHolderName||"bot"} lastAction={training.lastAction} milestones={trainingMilestones} enabled={trainingGuide}
-              onToggle={()=>setTrainingGuide(v=>!v)} onRestart={()=>void startTraining(trainingGuide)} onExit={exitTraining}
+              onToggle={()=>setTrainingGuide(v=>!v)} onRestart={()=>void startTraining(trainingGuide,training.players[0].generalDefId.startsWith("dmc_")?training.players[0].generalDefId:undefined)} onExit={exitTraining}
               onContinue={trainingPaused?()=>setTrainingPaused(false):undefined}
             />}<CommanderBattlefield4P
               room={room}

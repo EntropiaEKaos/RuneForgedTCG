@@ -12,7 +12,7 @@ import { runCardTest } from "@/lib/card-test-runner";
 import { ensureCustomCardsLoaded, refreshCustomCardCache } from "@/game/catalog";
 import { validateAuthorableCard as validateCard } from "@/game/card-authoring";
 import { buildCardDependencyGraph } from "@/game/content-dependency-graph";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { analyzeCandidateCard } from "@/lib/card-balance-analysis";
 import { analyzeCardImpact, cardArchiveAcknowledgement } from "@/lib/card-impact";
 import { analyzeContentReverseDependencies } from "@/lib/content-impact";
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       if (results.some((x) => !x.passed)) return Response.json({ ok: false, error: "Automated card regression tests failed", validation, cardTests: results }, { status: 400 });
       if (!tests.some((x) => x.enabled)) return Response.json({ ok: false, error: "Card publish/QA requires at least one enabled automated regression test." }, { status: 400 });
       const customRows = await db.select({ data: customCards.data }).from(customCards);
-      const graph = buildCardDependencyGraph([...baseCardsOnly(), ...customRows.map((x: any) => x.data as any)]);
+      const graph = buildCardDependencyGraph([...codeAuthoredCards(), ...customRows.map((x: any) => x.data as any)]);
       if (graph.cycles.length) return Response.json({ ok:false, error:"Card dependency cycle detected", cycles: graph.cycles.slice(0,10) }, { status:409 });
       const balance = await analyzeCandidateCard(cardValidation.card, action === "publish" ? 30 : 20, 293000 + id);
       if (balance.severity === "critical") return Response.json({ ok:false, error:"Balance Lab blocked QA/Publish: candidate is outside the safe simulation envelope.", balance }, { status:409 });

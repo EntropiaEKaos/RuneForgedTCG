@@ -11,7 +11,9 @@ import { RELEASE_296_CARDS } from "./cards/release-2.96";
 import { SEMANTIC_ALPHA_CARDS } from "./cards/semantic-alpha";
 import { ECOS_DO_ABISMO_CARDS } from "./cards/ecos-do-abismo";
 
-export const CARDS: Record<string, CardDef> = {
+import { DANCE_MACABRE_BY_ID } from "./cards/dance-macabre";
+
+const VANILLA_CARDS: Record<string, CardDef> = {
   ...EMBERHOLD_CARDS,
   ...FLORESTIA_CARDS,
   ...IRONWOOD_CARDS,
@@ -26,6 +28,9 @@ export const CARDS: Record<string, CardDef> = {
   ...SEMANTIC_ALPHA_CARDS,
   ...ECOS_DO_ABISMO_CARDS,
 };
+
+/** Published expansion is a separate code-authored wave; historical baseline remains intact. */
+export const CARDS: Record<string, CardDef> = { ...VANILLA_CARDS, ...DANCE_MACABRE_BY_ID };
 
 import { getCustomCard, getCustomCardsMap } from "./catalog";
 import { getRegisteredCustomCard, getRegisteredCustomMap } from "./custom-registry";
@@ -60,8 +65,10 @@ export function allCards(): CardDef[] {
 }
 
 export function baseCardsOnly(): CardDef[] {
-  return Object.values(CARDS);
+  return Object.values(VANILLA_CARDS);
 }
+
+export function codeAuthoredCards(): CardDef[] { return Object.values(CARDS); }
 
 export function isBaseCard(defId: string): boolean {
   return Boolean(CARDS[defId]);

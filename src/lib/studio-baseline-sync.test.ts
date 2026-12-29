@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { CARD_EFFECT_KINDS, CARD_RACES } from "@/game/card-authoring";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { CANONICAL_KEYWORDS } from "@/game/keywords";
 import { buildStudioBaseline } from "./studio-baseline-sync";
 
 const baseline = buildStudioBaseline();
-const baseCards = baseCardsOnly();
+const baseCards = codeAuthoredCards();
 
 assert.equal(baseline.collection.key, "vanilla");
 assert.equal(baseline.collection.code, "VAN");

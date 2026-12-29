@@ -1,4 +1,5 @@
 import { isBaseCard } from "./cards";
+import { DANCE_MACABRE_COLLECTION, DANCE_MACABRE_BY_ID } from "./cards/dance-macabre";
 import { getCustomCardCollectionCached } from "./catalog";
 
 export interface CardCollectionIdentity {
@@ -41,7 +42,7 @@ export function replaceRegisteredCardCollections(assignments: CardCollectionAssi
 }
 
 export function getCardCollection(defId: string): CardCollectionIdentity | null {
-  return registry[defId] ?? getCustomCardCollectionCached(defId) ?? (isBaseCard(defId) ? VANILLA_COLLECTION : null);
+  return registry[defId] ?? getCustomCardCollectionCached(defId) ?? (DANCE_MACABRE_BY_ID[defId] ? DANCE_MACABRE_COLLECTION : isBaseCard(defId) ? VANILLA_COLLECTION : null);
 }
 
 export function clearRegisteredCardCollections(): void {

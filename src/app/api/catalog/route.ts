@@ -1,5 +1,5 @@
 import { ensureCustomCardsLoaded, getCustomCardCatalogRevision, listCustomCardsCached } from "@/game/catalog";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { loadGameConfig } from "@/game/settings";
 import { db } from "@/db";
 import { adminCollections, adminGameDefinitions, cardCatalogMeta, cardCosmeticVariants } from "@/db/schema";
@@ -107,7 +107,7 @@ export async function GET() {
         ai: config.advanced.ai,
         advanced: { engine: config.advanced.engine, ai: config.advanced.ai },
       },
-      baseCount: baseCardsOnly().length,
+      baseCount: codeAuthoredCards().length,
       catalogRevision: `${getCustomCardCatalogRevision()}:${collectionRevisionRow[0]?.revision ?? "empty"}`,
       custom: listCustomCardsCached(),
       cardCollections,

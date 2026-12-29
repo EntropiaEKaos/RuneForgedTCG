@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { customCards, cardCatalogMeta } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { getAdminSessionContext, isAdminAuthorized, unauthorized, adminRoleAllowed } from "@/lib/admin-auth";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { refreshCustomCardCache } from "@/game/catalog";
 import type { CardDef } from "@/game/types";
 import {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (!adminRoleAllowed(actor.role, ["designer", "qa", "publisher"])) return Response.json({ ok: false, error: `Role ${actor.role} cannot access card catalog` }, { status: 403 });
   try {
     const custom = await db.select().from(customCards).orderBy(desc(customCards.updatedAt));
-    const base = baseCardsOnly();
+    const base = codeAuthoredCards();
     return Response.json({
       ok: true,
       meta: {
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     const result = validateCard(rawCard);
     if (!result.ok) return Response.json({ ok: false, error: result.error }, { status: 400 });
     const card = result.card;
-    if (baseCardsOnly().some((c) => c.defId === card.defId)) return Response.json({ ok: false, error: "Cannot overwrite a base card. Use a different defId." }, { status: 400 });
+    if (codeAuthoredCards().some((c) => c.defId === card.defId)) return Response.json({ ok: false, error: "Cannot overwrite a base card. Use a different defId." }, { status: 400 });
     const [existing] = await db.select().from(customCards).where(eq(customCards.defId, card.defId)).limit(1);
     if (existing) return Response.json({ ok: false, error: "Card defId already exists. Use PUT to update." }, { status: 409 });
     const row = await db.transaction(async (tx) => {

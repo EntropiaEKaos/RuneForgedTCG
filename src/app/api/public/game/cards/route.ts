@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { collectibleCards, baseCardsOnly } from "@/game/cards";
+import { collectibleCards, codeAuthoredCards } from "@/game/cards";
 import { ensureCustomCardsLoaded, getCustomCardCatalogRevision } from "@/game/catalog";
 import { getCardCollection } from "@/game/card-collections";
 import { queryPublicCardCatalog, toPublicCardDto } from "@/lib/public-card-catalog";
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
 
     return Response.json({
       ok: true,
-      catalogRevision: `${baseCardsOnly().length}:${getCustomCardCatalogRevision()}`,
+      catalogRevision: `${codeAuthoredCards().length}:${getCustomCardCatalogRevision()}`,
       ...result,
     }, {
       headers: {

@@ -8,7 +8,8 @@ import {
   adminRaces,
   cardCatalogMeta,
 } from "@/db/schema";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
+import { DANCE_MACABRE_COLLECTION, DANCE_MACABRE_BY_ID } from "@/game/cards/dance-macabre";
 import { VANILLA_COLLECTION } from "@/game/card-collections";
 import {
   CARD_EFFECT_CONTRACTS,
@@ -25,7 +26,7 @@ function titleCase(value: string): string {
 }
 
 export function buildStudioBaseline() {
-  const cards = baseCardsOnly();
+  const cards = codeAuthoredCards();
   const classes = [...new Set(cards.flatMap((card) => Array.isArray(card.classes) ? card.classes : []))]
     .filter((value): value is string => typeof value === "string" && value.length > 0)
     .sort((a, b) => a.localeCompare(b));
@@ -120,7 +121,7 @@ export async function syncStudioBaseline(executor: any = db): Promise<StudioBase
 
   return executor.transaction(async (tx: any) => {
     const insertedCollections = await tx.insert(adminCollections)
-      .values(baseline.collection)
+      .values([baseline.collection,{...DANCE_MACABRE_COLLECTION,status:"published",metadata:{source:"code-expansion",accentColor:"#9d3148",playtest:true},banner:null}])
       .onConflictDoNothing({ target: adminCollections.key })
       .returning({ id: adminCollections.id });
 
@@ -129,6 +130,8 @@ export async function syncStudioBaseline(executor: any = db): Promise<StudioBase
       .where(eq(adminCollections.key, baseline.collection.key))
       .limit(1);
     if (!vanilla?.id) throw new Error("Studio baseline sync could not resolve the Vanilla collection");
+    const [dance] = await tx.select({id:adminCollections.id}).from(adminCollections).where(eq(adminCollections.key,DANCE_MACABRE_COLLECTION.key)).limit(1);
+    if(!dance?.id)throw new Error("Dance Macabre collection not found");
 
     const insertedKeywords = baseline.keywords.length
       ? await tx.insert(adminKeywords).values(baseline.keywords).onConflictDoNothing({ target: adminKeywords.key }).returning({ id: adminKeywords.id })
@@ -145,10 +148,10 @@ export async function syncStudioBaseline(executor: any = db): Promise<StudioBase
 
     const metaRows = baseline.cards.map((card) => ({
       defId: card.defId,
-      collectionId: vanilla.id,
-      tags: ["vanilla", "code-baseline"],
+      collectionId: DANCE_MACABRE_BY_ID[card.defId] ? dance.id : vanilla.id,
+      tags: [DANCE_MACABRE_BY_ID[card.defId] ? "dance-macabre" : "vanilla", "code-baseline"],
       classKeys: Array.isArray(card.classes) ? card.classes : [],
-      raceKeys: card.race ? [card.race] : [],
+      raceKeys: [...(card.race?[card.race]:[]),...(card.secondaryRaces??[])],
       releaseState: "published",
       notes: "Synchronized from the certified code-authored baseline. Base card gameplay remains engine-authoritative.",
     }));

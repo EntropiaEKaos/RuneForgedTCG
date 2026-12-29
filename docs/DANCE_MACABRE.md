@@ -1,6 +1,6 @@
 # FORGED — Dance Macabre (DMC)
 
-**Segunda coleção · 360 cartas · rascunho de design e playtest.** O eclipse dos quatro povos sela alianças entre Vampiros, Lobisomens, Fantasmas e Zumbis. Nenhuma carta entra automaticamente no catálogo Vanilla, Ranked, packs, inventário ou produção.
+**Segunda coleção · 360 cartas · Playtest Alpha.** O eclipse dos quatro povos sela alianças entre Vampiros, Lobisomens, Fantasmas e Zumbis. A publicação disponibiliza a galeria e o playtest gratuito Commander; Vanilla, Ranked, packs antigos e inventário dos jogadores não são alterados.
 
 ## Distribuição
 | Grupo | Cartas | Unidades | Generais |
@@ -20,7 +20,7 @@ Raridades: 142 comuns, 94 raras, 64 épicas, 60 lendárias (54 criaturas e 6 Sen
 - Seis alianças: efeitos tribais cruzados, auras, magias em cadeia. Algumas unidades têm dupla raça. Condições dessas unidades exigem duas unidades da raça parceira para que a própria unidade não satisfaça sozinha a parceria.
 
 ## Visual e lançamento
-Símbolo original DMC: eclipse, crânio ritual e quatro marcas cardeais. Prévia paginada em `/collections/dance-macabre` com os frames existentes, busca, filtro de raça e Generais e detalhe completo. Arte individual ainda é placeholder. A coleção não é incluída em `CARDS`: não há risco de alterar Vanilla, Ranked ou economia durante a elaboração.
+Símbolo original DMC: eclipse, crânio ritual e quatro marcas cardeais. Prévia paginada em `/collections/dance-macabre` com os frames existentes, busca, filtro de raça e Generais e detalhe completo. Arte individual ainda é placeholder. A coleção é registrada separadamente no catálogo oficial: `baseCardsOnly()` preserva o baseline Vanilla, enquanto `codeAuthoredCards()` agrega Dance Macabre. A identidade DMC é preservada pela resolução de coleção e sincronização do Studio.
 
 O catálogo é definido em `src/game/cards/dance-macabre`. A exportação somente leitura gera CSV e JSON para revisão:
 ```sh
@@ -28,4 +28,4 @@ node --import tsx scripts/dance-macabre-stage.ts
 node --import tsx src/game/dance-macabre.test.ts
 ```
 
-A importação transacional para uma **base de teste selecionada explicitamente** pode ser acionada com `DMC_STAGE_CONFIRM=draft-only node --import tsx scripts/dance-macabre-stage.ts --apply-draft`. Não é executada por CI/deploy. Cria a coleção com status draft e cartas desabilitadas, sem alterar conteúdo existente. Requer publicação, QA e aprovação do Studio antes de disponibilizar as cartas. Legality do Commander checada por registro temporário privado. Balanceamento de 360 cartas, combate completo, artes finais e publicação ainda exigem revisão; não inclui novas primitivas do motor.
+A ferramenta exporta arquivos; a importação duplicada como carta customizada é recusada. A sincronização administrativa do baseline cadastra Dance Macabre e seus metadados de coleção. Na Academia Commander, escolha um dos 54 Generais para um baralho de 60 cartas integrado ao motor e três bots. Nenhum saldo, carta ou partida é persistido. Compra em packs genéricos e forja de DMC permanecem bloqueadas enquanto se valida o balanceamento. Arte individual e novas primitivas do motor ficam para próxima evolução.

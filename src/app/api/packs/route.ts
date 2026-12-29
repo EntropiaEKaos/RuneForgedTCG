@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
           if (!consumed.length) return { error: "No packs to open" };
         }
 
-        const collectibleCards = allCards().filter((c) => c.collectible !== false).filter((c) => !packDef.collectionKey || getCardCollection(c.defId)?.key === packDef.collectionKey);
+        const collectibleCards = allCards().filter((c) => c.collectible !== false).filter((c) => packDef.collectionKey ? getCardCollection(c.defId)?.key === packDef.collectionKey : getCardCollection(c.defId)?.key !== "dance-macabre");
         const byRarity: Record<Rarity, typeof collectibleCards> = {
           Common: collectibleCards.filter((c) => c.rarity === "Common"),
           Rare: collectibleCards.filter((c) => c.rarity === "Rare"),

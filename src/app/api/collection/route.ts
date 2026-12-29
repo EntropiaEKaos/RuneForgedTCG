@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
     const amount = Math.max(1, Math.min(duplicateCap, Math.trunc(Number(body.amount) || 1)));
     const card = allCards().find((c) => c.defId === defId);
     if (!card || card.collectible === false) return Response.json({ ok: false, error: "Invalid card" }, { status: 400 });
+    if (action === "craft" && defId.startsWith("dmc_")) return Response.json({ok:false,error:"Dance Macabre está em playtest gratuito na Academia do Nexus."},{status:409});
     const actionFingerprint = `collection:${action}:${defId}:${amount}`;
 
     const result = await db.transaction(async (tx) => {

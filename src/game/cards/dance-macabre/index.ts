@@ -171,7 +171,6 @@ function makeCollection():CardDef[]{
  });
  return out;
 }
-/** Draft set, intentionally NOT included in the immutable Vanilla or Ranked catalog.
- * An explicit Studio publication is required before these become collectible. */
+/** Playtest expansion. Separate identity; no inclusion in immutable Vanilla or Ranked decks. */
 export const DANCE_MACABRE_CARDS=makeCollection();
 export const DANCE_MACABRE_BY_ID=Object.fromEntries(DANCE_MACABRE_CARDS.map(card=>[card.defId,card]));

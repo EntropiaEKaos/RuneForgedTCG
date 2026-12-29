@@ -24,7 +24,7 @@ import {
 import { validateAuthorableCard } from "@/game/card-authoring";
 import { runCardTest } from "@/lib/card-test-runner";
 import { buildCardDependencyGraph } from "@/game/content-dependency-graph";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { analyzeCandidateCard } from "@/lib/card-balance-analysis";
 import { refreshCustomCardCache } from "@/game/catalog";
 import { ENGINE_VERSION, RULESET_VERSION } from "@/game/version";
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
 
       const currentCustom = await db.select({ id: customCards.id, data: customCards.data }).from(customCards);
       const customSnapshot = currentCustom.map((entry) => entry.id === resourceId ? cardValidation.card : entry.data as any);
-      const graph = buildCardDependencyGraph([...baseCardsOnly(), ...customSnapshot]);
+      const graph = buildCardDependencyGraph([...codeAuthoredCards(), ...customSnapshot]);
       if (graph.cycles.length) {
         return Response.json({ ok: false, error: "Rollback target creates a card dependency cycle", cycles: graph.cycles.slice(0, 10) }, { status: 409 });
       }

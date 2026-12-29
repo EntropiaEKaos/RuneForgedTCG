@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { matches, customDecks, customCards, replays, players } from "@/db/schema";
 import { desc, eq, sql } from "drizzle-orm";
 import { getAdminSessionContext, isAdminAuthorized, unauthorized, adminRoleAllowed } from "@/lib/admin-auth";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { DECKS } from "@/game/decks";
 import { loadGameConfig } from "@/game/settings";
 
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
         customDecks: deckCount[0]?.n ?? 0,
         customCards: cardCount[0]?.n ?? 0,
         enabledCustomCards: enabledCards[0]?.n ?? 0,
-        baseCards: baseCardsOnly().length,
+        baseCards: codeAuthoredCards().length,
         presetDecks: DECKS.length,
         replays: recentReplays.length,
       },

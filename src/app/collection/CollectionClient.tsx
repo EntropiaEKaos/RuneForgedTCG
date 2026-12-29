@@ -522,12 +522,12 @@ function CardEconomyPanel({ card, duplicateCap, dust, busy, actionKey, onAction 
       </section>
 
       <section className="rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3" aria-label="Forjar cópias">
-        <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-black uppercase tracking-wider text-cyan-200">Forjar</p><p className="mt-1 text-xs text-slate-400">{card.craftCost} de pó por cópia.</p></div><span className="text-lg">💠</span></div>
+        <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-black uppercase tracking-wider text-cyan-200">Forjar</p><p className="mt-1 text-xs text-slate-400">{card.defId.startsWith("dmc_")?"Playtest gratuito na Academia do Nexus":card.craftCost+" de pó por cópia."}</p></div><span className="text-lg">💠</span></div>
         <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
           {quantityOptions(Math.max(0, duplicateCap - card.owned)).map((amount) => {
             const key = `craft:${card.defId}:${amount}`;
             const cost = card.craftCost * amount;
-            return <button type="button" key={amount} disabled={busy || dust < cost} onClick={() => void onAction("craft", card, amount)} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-2 text-xs font-black text-cyan-100 hover:bg-cyan-300/15 disabled:cursor-not-allowed disabled:opacity-35">{actionKey === key ? "Confirmando…" : `+${amount} · ${cost} 💠`}</button>;
+            return <button type="button" key={amount} disabled={busy || dust < cost || card.defId.startsWith("dmc_")} onClick={() => void onAction("craft", card, amount)} className="rounded-lg border border-cyan-300/20 bg-cyan-300/10 px-2 py-2 text-xs font-black text-cyan-100 hover:bg-cyan-300/15 disabled:cursor-not-allowed disabled:opacity-35">{actionKey === key ? "Confirmando…" : `+${amount} · ${cost} 💠`}</button>;
           })}
           {card.owned >= duplicateCap && <p className="col-span-full py-1 text-xs text-slate-500">Limite de cópias atingido.</p>}
         </div>

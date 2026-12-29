@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { adminAuditLogs, adminGameDefinitions, cardAssets, cardCosmeticVariants, customCards, playerCardCosmeticPreferences } from "@/db/schema";
-import { baseCardsOnly } from "@/game/cards";
+import { codeAuthoredCards } from "@/game/cards";
 import { normalizeCardCosmeticInput } from "@/game/card-cosmetics";
 import { adminRoleAllowed, getAdminSessionContext, unauthorized } from "@/lib/admin-auth";
 
@@ -16,7 +16,7 @@ async function actorFor(req: NextRequest, role: "designer" | "publisher") {
 }
 
 async function cardExistsForCosmeticAuthoring(defId: string): Promise<boolean> {
-  if (baseCardsOnly().some((card) => card.defId === defId)) return true;
+  if (codeAuthoredCards().some((card) => card.defId === defId)) return true;
   const [saved] = await db.select({ id: customCards.id }).from(customCards).where(eq(customCards.defId, defId)).limit(1);
   return Boolean(saved);
 }

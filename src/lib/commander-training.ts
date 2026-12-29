@@ -1,3 +1,4 @@
+import { DANCE_MACABRE_CARDS, DANCE_MACABRE_BY_ID, DANCE_RACES } from '@/game/cards/dance-macabre';
 import { baseCardsOnly, getCard } from '@/game/cards';
 import { FOUR_PLAYER_SEATS, type FourPlayerSeat } from '@/game/four-player-general';
 import { isFourPlayerSpellChainSupported } from '@/game/four-player-spell-contract';
@@ -21,8 +22,29 @@ function trainingDeck(){
   if(!validity.ok)throw Error(validity.errors.join(' '));
   return cards;
 }
-export async function createCommanderTraining(seed:number):Promise<CommanderTraining>{
-  const players=FOUR_PLAYER_SEATS.map((_,i)=>({seat:i as CommanderSeatIndex,playerId:-(i+1),playerName:names[i],deckCards:trainingDeck(),generalDefId:starterGeneral}));
+/** Free in-memory playtest deck: no library ownership or economy effects. */
+export function danceMacabreTrainingDeck(generalId:string):string[]{
+ const general=DANCE_MACABRE_BY_ID[generalId];
+ if(!general||general.type!=='Unit'||!general.isLegend)throw Error('General Dance Macabre inválido.');
+ const preferred=general.race!;
+ const pool=DANCE_MACABRE_CARDS.filter(c=>c.defId!==generalId&&!c.isLegend&&c.collectible!==false);
+ const choose=(list:CardDef[],n:number)=>list.sort((a,b)=>a.cost-b.cost||a.defId.localeCompare(b.defId)).slice(0,n);
+ const native=choose(pool.filter(c=>c.type==='Unit'&&c.race===preferred),8);
+ const allied=choose(pool.filter(c=>c.type==='Unit'&&c.race!==preferred&&c.region===general.region),4);
+ const spells=choose(pool.filter(c=>c.type==='Spell'&&c.region===general.region),6);
+ const relics=choose(pool.filter(c=>(c.type==='Artifact'||c.type==='Enchantment')&&c.region===general.region),2);
+ const first=[...native,...allied,...spells,...relics];
+ const ids=[...new Set([...first.map(c=>c.defId),...pool.filter(c=>c.region===general.region).map(c=>c.defId)])].slice(0,20);
+ const deck=ids.flatMap(id=>[id,id,id]);
+ const valid=validateCommanderDeck(deck,generalId);if(!valid.ok)throw Error(valid.errors.join(' '));
+ return deck;
+}
+export async function createCommanderTraining(seed:number,danceGeneral?:string):Promise<CommanderTraining>{
+  const botGenerals=DANCE_RACES.map(r=>DANCE_MACABRE_CARDS.find(c=>c.type==='Unit'&&c.isLegend&&c.race===r)!.defId);
+  const players=FOUR_PLAYER_SEATS.map((_,i)=>{
+   const generalDefId=danceGeneral?(i===0?danceGeneral:botGenerals[i]):starterGeneral;
+   return {seat:i as CommanderSeatIndex,playerId:-(i+1),playerName:names[i],deckCards:danceGeneral?danceMacabreTrainingDeck(generalDefId):trainingDeck(),generalDefId};
+  });
   const normalized=seed>>>0;
   let envelope=await createCommanderCombatEnvelope(`training-${normalized}`,0,normalized,players);
   for(let i=0;i<64;i++){

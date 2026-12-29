@@ -3,6 +3,7 @@ import { adminCollections } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { collectibleCards } from "@/game/cards";
 import { ensureCustomCardsLoaded } from "@/game/catalog";
+import { DANCE_MACABRE_COLLECTION } from "@/game/cards/dance-macabre";
 import { getCardCollection } from "@/game/card-collections";
 import { countPublicCardsByCollection } from "@/lib/public-card-catalog";
 
@@ -38,7 +39,7 @@ export async function GET() {
 
     return Response.json({
       ok: true,
-      collections: rows.map((c) => ({
+      collections: [...rows.map((c) => ({
         key: c.key,
         code: c.code,
         name: c.name,
@@ -55,7 +56,7 @@ export async function GET() {
         })(),
         cardCount: publicCounts.get(c.key) ?? 0,
         metadata: publicCollectionMetadata(c.metadata),
-      })),
+      })), ...(rows.some(c=>c.key===DANCE_MACABRE_COLLECTION.key)?[]:[{...DANCE_MACABRE_COLLECTION,banner:null,releaseDate:null,rotationDate:null,lifecycle:"active",cardCount:publicCounts.get(DANCE_MACABRE_COLLECTION.key)??0,metadata:{accentColor:"#9d3148"}}])],
     }, {
       headers: {
         "Cache-Control": "public, max-age=60, stale-while-revalidate=300",

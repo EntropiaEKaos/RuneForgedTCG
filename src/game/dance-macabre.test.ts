@@ -4,9 +4,11 @@ import { DANCE_MACABRE_CARDS as cards, DANCE_MACABRE_COLLECTION as collection, D
 import { validateAuthorableCard } from "./card-authoring";
 import { isFourPlayerSpellChainSupported } from "./four-player-spell-contract";
 import { withRegisteredCardSnapshot } from "./custom-registry";
-import { baseCardsOnly, getCard } from "./cards";
+import { baseCardsOnly, codeAuthoredCards, getCard } from "./cards";
 import { createGame, makeUnit, fireTriggerFor, applyEffect } from "./engine";
 import { DECKS } from "./decks";
+import { getCardCollection } from "./card-collections";
+import { danceMacabreTrainingDeck } from "@/lib/commander-training";
 import { validateCommanderDeck } from "@/lib/commander-rules";
 import { createFourPlayerCombatBodySnapshot } from "./four-player-combat-body";
 import { createFourPlayerMatchState } from "./four-player-match";
@@ -24,7 +26,9 @@ assert.equal(cards.filter(c=>c.type==="Sentinela").length,6);
 assert.equal(collection.code,"DMC");
 assert(fs.existsSync("public"+collection.symbol));
 const legacy=baseCardsOnly();
-assert(!legacy.some(c=>c.defId.startsWith("dmc_")),"draft must not enter old packs or Ranked");
+assert(!legacy.some(c=>c.defId.startsWith("dmc_")),"expansion must not alter Vanilla baseline");
+assert.equal(codeAuthoredCards().length,legacy.length+360);
+for(const c of cards){assert.equal(getCardCollection(c.defId)?.code,"DMC");assert.equal(getCard(c.defId).name,c.name);}
 const oldIds=new Set(legacy.map(c=>c.defId));
 for(const card of cards){
  assert(!oldIds.has(card.defId));
@@ -45,6 +49,7 @@ withRegisteredCardSnapshot(cards,()=>{
   const deck=cards.filter(c=>c.defId!==general.defId&&c.region===general.region).slice(0,20).flatMap(c=>[c.defId,c.defId,c.defId]);
   assert.equal(deck.length,60);
   assert(validateCommanderDeck(deck,general.defId).ok,general.defId);
+  const practice=danceMacabreTrainingDeck(general.defId);assert.equal(practice.length,60);assert(practice.every(id=>id.startsWith("dmc_")));assert(validateCommanderDeck(practice,general.defId).ok);
  }
  // Vampire's real on-summon condition only buffs a partner Werewolf on board.
  const source=cards[0];assert.equal(source.race,"Vampire");
@@ -78,4 +83,4 @@ withRegisteredCardSnapshot(cards,()=>{
  assert.equal(power("ally"),ally.combat.power+cross.spell!.buffPower!);
  assert.equal(power("opponent"),opponent.combat.power);
 });
-console.log("DANCE MACABRE: 360 unique cards, 54 legal Generals, authoring and 1v1/4P race synergy verified; release remains draft.");
+console.log("DANCE MACABRE: 360 unique cards, 54 legal Generals, authoring and 1v1/4P race synergy verified; expansion playtest ready.");
