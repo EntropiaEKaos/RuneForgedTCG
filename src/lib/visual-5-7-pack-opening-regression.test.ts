@@ -66,10 +66,13 @@ assert.equal(
   "f1c329dc1836528184a49df14c9cbaa14102655d",
   "Visual 5.7 is certified as product CSS-only: StoreClient.tsx must remain byte-for-byte unchanged",
 );
+// Historical Visual 5.7 certification pinned the unmodified route blob
+// ed6140445162332c2ab4cba1e8abae954e9d7309. This explicitly authorized,
+// separately tested server safety update freezes the revised authority.
 assert.equal(
   gitBlobSha(packRoutePath),
-  "ed6140445162332c2ab4cba1e8abae954e9d7309",
-  "Visual 5.7 must not modify authoritative /api/packs economy, odds or minting behavior",
+  "02dfc5e4c22e19ced7e4a9241af03c53b048ce71",
+  "Pack authority must retain the audited route with rarity-pool transaction safety",
 );
 
 for (const authorityContract of [
@@ -89,6 +92,9 @@ for (const packAuthority of [
   'runIdempotentEconomyAction',
   'actionFingerprint = `pack:${action}:${packId}`',
   'rollRarity(packDef.dropRates, randomValue())',
+  'assertPackRarityPools(packDef, byRarity)',
+  'throw new PackPoolUnavailableError(packDef.id, rarity)',
+  'code: "PACK_POOL_UNAVAILABLE"',
   'createPackCollectibleAsset',
   'cards: (result.received ?? []).map',
   'cosmetics: result.mintedAssets ?? []',
