@@ -1,4 +1,5 @@
 import type { CardDef, CardEffect, CardMechanic, Keyword, MechanicCondition, Race, Rarity, Region, TriggerWhen } from "../../types";
+import type { ActivatedAbility, ActivatedAbilityCost } from "../../activated-ability-types";
 import { HOUSE_NAMES, ALLIANCE_NAMES } from "./names";
 
 export const DANCE_MACABRE_COLLECTION = {
@@ -70,6 +71,43 @@ function identity(regions:Region[]):Pick<CardDef,"region"|"regions"|"regionalPer
 function common(name:string,race:People,rarity:Rarity,cost:number,regions:Region[],description:string):Pick<CardDef,"defId"|"name"|"region"|"regions"|"regionalPerk"|"cost"|"rarity"|"emoji"|"description"|"flavor"|"collectible">{
  return {defId:"dmc_"+slug(name),name,...identity(regions),rarity,cost,emoji:houses[race].emoji,description,flavor:houses[race].story,collectible:true};
 }
+// Curated playtest activations only; use the existing 1v1/Commander action
+// contract. Legacy triggers, IDs, rarity, stats and deck legality are preserved.
+type Activation = { title:string; cost:ActivatedAbilityCost; effect:CardEffect };
+const tap=(mana:number):ActivatedAbilityCost=>({mana,exhaustSelf:true});
+const DANCE_ACTIVATIONS:Record<string,Activation>={
+ dmc_acolito_da_taca_rubra:{title:"Oferenda Rubra",cost:tap(2),effect:effect("healNexus",2)},
+ dmc_espiao_do_solar_nevado:{title:"Segredo do Solar",cost:{mana:2,nexusHealth:2},effect:effect("draw",1)},
+ dmc_filhote_da_lua_partida:{title:"Uivo da Matilha",cost:tap(2),effect:buff(["Werewolf"],1,0)},
+ dmc_rastreadora_do_breu:{title:"Garra do Breu",cost:tap(2),effect:effect("damageUnit",2,"enemyUnit")},
+ dmc_sussurro_do_corredor:{title:"Eco Perdido",cost:tap(2),effect:effect("draw",1)},
+ dmc_lanterna_errante:{title:"Luz do Véu",cost:{mana:2},effect:effect("grantBarrier",0,"allyUnit")},
+ dmc_caminhante_da_lama:{title:"Último Passo",cost:{mana:1,sacrificeSelf:true},effect:chain(effect("selfMill",1),effect("draw",1))},
+ dmc_coveiro_sem_nome:{title:"Abrir a Cova",cost:tap(2),effect:effect("selfMill",2)},
+ dmc_vespera_rainha_do_calice:{title:"Banquete Carmesim",cost:tap(3),effect:chain(effect("damageNexus",2),effect("healNexus",2))},
+ dmc_gravok_alfa_das_sete_garras:{title:"Chamado do Alfa",cost:tap(3),effect:buff(["Werewolf","Vampire"],1,1)},
+ dmc_auralis_rainha_do_veu:{title:"Memórias do Além",cost:tap(4),effect:effect("draw",2)},
+ dmc_morthan_rei_do_ossario:{title:"Marcha do Ossário",cost:tap(3),effect:chain(buff(["Zombie"],1,1),effect("selfMill",1))},
+ dmc_varkel_alfa_do_calice:{title:"Pacto da Presa Rubra",cost:tap(3),effect:buff(["Vampire","Werewolf"],1,1)},
+ dmc_velmora_dama_do_veu_rubro:{title:"Sangue e Memória",cost:{mana:3,nexusHealth:2},effect:effect("draw",2)},
+ dmc_malgor_regente_insepulto:{title:"Pacto Insepulto",cost:tap(3),effect:chain(buff(["Vampire","Zombie"],1,1),effect("healNexus",1))},
+ dmc_orrak_alfa_das_almas:{title:"Guarda Espectral",cost:tap(3),effect:chain(effect("grantBarrier",0,"allyUnit"),buff(["Werewolf","Ghost"],1,0))},
+ dmc_ragnar_alfa_insepulto:{title:"Garras do Ossário",cost:tap(4),effect:chain(effect("damageUnit",3,"enemyUnit"),buff(["Werewolf","Zombie"],1,0))},
+ dmc_eldra_rainha_da_procissao:{title:"Coro do Sepulcro",cost:tap(3),effect:chain(effect("selfMill",2),effect("draw",1))},
+};
+function withActivation(card:CardDef):CardDef{
+ const activation=DANCE_ACTIVATIONS[card.defId];if(!activation)return card;
+ const {title,cost,effect:payload}=activation;
+ const costs=[cost.mana?cost.mana+" Mana":null,cost.nexusHealth?cost.nexusHealth+" PV do Nexus":null,cost.exhaustSelf?"Exaurir":null,cost.sacrificeSelf?"Sacrificar esta unidade":null].filter(Boolean).join(", ");
+ const rules=effectText(payload);
+ const ability:ActivatedAbility={description:title+" — "+rules+".",cost,effect:payload,maxUsesPerRound:1};
+ const reminder=" Ativada — "+costs+": "+rules+".";
+ // Studio's printed-text contract caps descriptions at 300 characters. Keep
+ // all previous trigger text intact; the full activated rules always appear
+ // in the dedicated ability details and battlefield controls.
+ const desc=card.description+reminder;
+ return {...card,description:desc.length<=300?desc:card.description+" Ativada — "+title+" (veja habilidade).",activatedAbilities:[ability]};
+}
 function mechanic(key:string,trigger:TriggerWhen,condition:MechanicCondition,effect:CardEffect):CardMechanic{return {key,trigger,condition,effect};}
 function unit(name:string,race:People,regions:Region[],i:number,legend:boolean,partner:People,dual=false,allianceSlot?:number):CardDef{
  // 27 regular slots follow a nine-role curve, then nine legendary generals.
@@ -100,7 +138,7 @@ function unit(name:string,race:People,regions:Region[],i:number,legend:boolean,p
  if(dual)for(const entry of m){const adjust=(c:MechanicCondition):MechanicCondition=>c.kind==="allyRace"&&c.race===partner?{...c,min:Math.max(2,c.min)}:c.kind==="and"?{...c,children:c.children.map(adjust)}:c;entry.condition=adjust(entry.condition!);}
  const desc=[...traits.map(x=>words[x]??x),...m.map(x=>`${triggerText[x.trigger]}, se ${conditionText(x.condition!)}, ${effectText(x.effect)}`)].join(". ")+ ".";
  const result:CardDef={...common(name,race,rarity,cost,regions,desc),type:"Unit",race,classes:[legend?"general":"nightborn"],power:p+(legend?1:0),health:h+(legend?1:0),keywords:traits,mechanics:m,...(legend?{isLegend:true}:{}),...(dual?{secondaryRaces:[partner]}:{})};
- return result;
+ return withActivation(result);
 }
 function spell(name:string,race:People,regions:Region[],i:number,partner:People,pair=false):CardDef{
  const b=buff(pair?[race,partner]:[partner],1,i%3===0?1:0);

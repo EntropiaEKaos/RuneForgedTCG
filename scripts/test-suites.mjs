@@ -158,6 +158,7 @@ export const behavioralTests = [
   "src/game/four-player-reactions.test.ts",
   "src/game/four-player-fast-burst-catalog.test.ts",
   "src/game/dance-macabre.test.ts",
+  "src/game/dance-macabre-activated.test.ts",
   "src/game/four-player-fast-burst-effects.test.ts",
   "src/game/four-player-graveyard-equipment.test.ts",
   "src/game/four-player-projection.test.ts",
