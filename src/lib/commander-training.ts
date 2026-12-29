@@ -29,7 +29,9 @@ export function danceMacabreTrainingDeck(generalId:string):string[]{
  const preferred=general.race!;
  const pool=DANCE_MACABRE_CARDS.filter(c=>c.defId!==generalId&&!c.isLegend&&c.collectible!==false);
  const choose=(list:CardDef[],n:number)=>list.sort((a,b)=>a.cost-b.cost||a.defId.localeCompare(b.defId)).slice(0,n);
- const native=choose(pool.filter(c=>c.type==='Unit'&&c.race===preferred),8);
+ const nativePool=pool.filter(c=>c.type==='Unit'&&c.race===preferred);
+ const active=choose(nativePool.filter(c=>c.activatedAbilities?.length),2);
+ const native=[...active,...choose(nativePool.filter(c=>!active.some(a=>a.defId===c.defId)),8-active.length)];
  const allied=choose(pool.filter(c=>c.type==='Unit'&&c.race!==preferred&&c.region===general.region),4);
  const spells=choose(pool.filter(c=>c.type==='Spell'&&c.region===general.region),6);
  const relics=choose(pool.filter(c=>(c.type==='Artifact'||c.type==='Enchantment')&&c.region===general.region),2);
