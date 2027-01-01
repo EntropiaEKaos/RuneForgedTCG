@@ -5,6 +5,7 @@ import { isFourPlayerSpellChainSupported } from "@/game/four-player-spell-contra
 import CommanderBattlefield4P from "./CommanderBattlefield4P";
 import CommanderTrainingGuide, { type TrainingMilestone } from "./CommanderTrainingGuide";
 import { DANCE_MACABRE_CARDS } from "@/game/cards/dance-macabre";
+import { GENERAL_RECAST_TAX } from "@/game/four-player-general";
 import { codeAuthoredCards } from "@/game/cards";
 import { FORGE_CHALLENGE, forgeChallengeProgress } from "@/lib/forge-challenge";
 import { buildOwnedCommanderDeck } from "@/lib/commander-quickstart";
@@ -318,7 +319,8 @@ export default function CommanderClient(){
     : "border-white/10 bg-black/20 text-slate-400";
   const isMainPhase=Boolean(combat?.phase==="main_1"||combat?.phase==="main_2");
   const stackTop=stackItems[stackItems.length-1];
-  const canCastGeneral=Boolean(viewerHasPriority&&viewerIsActive&&isMainPhase&&stackItems.length===0&&viewerRuntime?.general.zone==="general_zone");
+  const generalManaCost=viewerRuntime?collection.find(c=>c.defId===viewerRuntime.general.defId)?.cost:undefined;
+  const canCastGeneral=Boolean(viewerHasPriority&&viewerIsActive&&isMainPhase&&stackItems.length===0&&viewerRuntime?.general.zone==="general_zone"&&(generalManaCost===undefined||(viewerRuntime.mana??0)>=generalManaCost+GENERAL_RECAST_TAX*viewerRuntime.general.castCount));
   const canPlayPhysicalCard=Boolean(viewerHasPriority&&viewerIsActive&&isMainPhase&&viewerAlive&&stackItems.length===0);
   const inCombat=Boolean(combat?.phase==="combat");
   const battlefieldObjects=combat?.seats.flatMap(seat=>seat.battlefield||[])||[];
