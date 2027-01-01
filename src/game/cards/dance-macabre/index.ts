@@ -76,6 +76,16 @@ function common(name:string,race:People,rarity:Rarity,cost:number,regions:Region
 type Activation = { title:string; cost:ActivatedAbilityCost; effect:CardEffect };
 const tap=(mana:number):ActivatedAbilityCost=>({mana,exhaustSelf:true});
 const DANCE_ACTIVATIONS:Record<string,Activation>={
+ // Four opt-in pacts, paid once per round. Shared identity, no global race rule.
+ dmc_cobrador_de_sangue:{title:"Dízimo da Noite",cost:tap(3),effect:chain(effect("damageUnit",2,"enemyUnit"),effect("healNexus",1))},
+ dmc_nerath_duque_do_eclipse:{title:"Dízimo da Noite",cost:tap(4),effect:chain(effect("damageUnit",2,"enemyUnit"),effect("healNexus",2))},
+ dmc_guardiao_das_tocas:{title:"Marca da Alcateia",cost:tap(3),effect:chain(effect("damageUnit",1,"enemyUnit"),buff(["Werewolf"],1,0))},
+ dmc_lunara_mae_da_lua_partida:{title:"Marca da Alcateia",cost:tap(4),effect:chain(effect("damageUnit",2,"enemyUnit"),buff(["Werewolf"],1,0))},
+ dmc_guardiao_da_nevoa:{title:"Véu da Memória",cost:tap(3),effect:chain(effect("grantBarrier",0,"allyUnit"),effect("draw",1))},
+ dmc_noctel_barqueiro_das_almas:{title:"Véu da Memória",cost:tap(4),effect:chain(effect("grantBarrier",0,"allyUnit"),effect("draw",1))},
+ dmc_soldado_da_cripta:{title:"Testamento de Ossos",cost:{mana:2,sacrificeSelf:true},effect:chain(effect("selfMill",1),buff(["Zombie"],0,1))},
+ dmc_zelka_senhora_das_costuras:{title:"Testamento de Ossos",cost:tap(3),effect:chain(effect("selfMill",1),buff(["Zombie"],0,1))},
+
  dmc_acolito_da_taca_rubra:{title:"Oferenda Rubra",cost:tap(2),effect:effect("healNexus",2)},
  dmc_espiao_do_solar_nevado:{title:"Segredo do Solar",cost:{mana:2,nexusHealth:2},effect:effect("draw",1)},
  dmc_filhote_da_lua_partida:{title:"Uivo da Matilha",cost:tap(2),effect:buff(["Werewolf"],1,0)},
@@ -106,7 +116,8 @@ function withActivation(card:CardDef):CardDef{
  // all previous trigger text intact; the full activated rules always appear
  // in the dedicated ability details and battlefield controls.
  const desc=card.description+reminder;
- return {...card,description:desc.length<=300?desc:card.description+" Ativada — "+title+" (veja habilidade).",activatedAbilities:[ability]};
+ const compact=card.description+" Ativada — "+title+"." ;
+ return {...card,description:desc.length<=300?desc:compact.length<=300?compact:card.description+" Ativada.",activatedAbilities:[ability]};
 }
 function mechanic(key:string,trigger:TriggerWhen,condition:MechanicCondition,effect:CardEffect):CardMechanic{return {key,trigger,condition,effect};}
 function unit(name:string,race:People,regions:Region[],i:number,legend:boolean,partner:People,dual=false,allianceSlot?:number):CardDef{

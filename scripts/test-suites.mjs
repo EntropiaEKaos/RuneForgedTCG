@@ -179,6 +179,8 @@ export const behavioralTests = [
   "src/lib/commander-client-resync.test.ts",
   "src/lib/commander-combat.test.ts",
   "src/lib/commander-training.test.ts",
+  "src/lib/commander-quickstart.test.ts",
+  "src/lib/forge-challenge.test.ts",
 ];
 export const sourceContractTests = [
   "src/lib/api-contract-regression.test.ts",

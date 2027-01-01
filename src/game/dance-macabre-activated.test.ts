@@ -19,8 +19,8 @@ import type { CardDef, CardEffect, GameState, PlayerId } from "./types";
 import type { FourPlayerSeat } from "./four-player-general";
 
 const selected=cards.filter(c=>c.activatedAbilities?.length);
-assert.equal(selected.length,18);
-assert.equal(selected.filter(c=>c.isLegend).length,10);
+assert.equal(selected.length,26);
+assert.equal(selected.filter(c=>c.isLegend).length,14);
 const deck={id:"dmc-activated-qa",name:"Dance Macabre QA",cards:Array(32).fill("ember_whelp")};
 const peers=DANCE_RACES.map(r=>cards.find(c=>c.type==="Unit"&&c.race===r&&!c.isLegend&&!c.keywords?.length)!);
 const enemy=cards.find(c=>c.type==="Unit"&&(c.health??0)>4&&!c.keywords?.length)!;
@@ -124,4 +124,4 @@ for(const card of selected){
  if(card.isLegend){const training=danceMacabreTrainingDeck(card.defId); assert.ok(training.some(id=>getCard(id).activatedAbilities?.length),card.name);}
  console.log("PASS 1v1 + Commander:",card.name);
 }
-console.log("DANCE MACABRE: 18 activated creatures, 10 generals, 36 runtime activations.");
+console.log("DANCE MACABRE: 26 activated creatures, 14 generals, 52 runtime activations.");

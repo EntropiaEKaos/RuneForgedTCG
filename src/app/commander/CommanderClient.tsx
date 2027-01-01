@@ -5,7 +5,10 @@ import { isFourPlayerSpellChainSupported } from "@/game/four-player-spell-contra
 import CommanderBattlefield4P from "./CommanderBattlefield4P";
 import CommanderTrainingGuide, { type TrainingMilestone } from "./CommanderTrainingGuide";
 import { DANCE_MACABRE_CARDS } from "@/game/cards/dance-macabre";
+import { GENERAL_RECAST_TAX } from "@/game/four-player-general";
 import { codeAuthoredCards } from "@/game/cards";
+import { FORGE_CHALLENGE, forgeChallengeProgress } from "@/lib/forge-challenge";
+import { buildOwnedCommanderDeck } from "@/lib/commander-quickstart";
 import type { CommanderTraining } from "@/lib/commander-training";
 import "./commander-training.css";
 type TrainingRuntime = typeof import("@/lib/commander-training");
@@ -96,6 +99,8 @@ export default function CommanderClient(){
   const [trainingStarting,setTrainingStarting]=useState(false);
   const [danceGeneral,setDanceGeneral]=useState(DANCE_MACABRE_CARDS.find(c=>c.type==="Unit"&&c.isLegend)!.defId);
   const [trainingPaused,setTrainingPaused]=useState(false);
+  const [forgeChallenge,setForgeChallenge]=useState(false);
+  const [challengeProgress,setChallengeProgress]=useState<Array<typeof FORGE_CHALLENGE.goals[number]>>([]);
   const room:Room|null=useMemo(()=>training&&trainingRuntime?mutableProjection(trainingRuntime.trainingRoom(training)):liveRoom,[training,trainingRuntime,liveRoom]);
   const practiceCollection:CollectionCard[]=useMemo(()=>codeAuthoredCards().map(c=>({...c,owned:0})),[]);
   const collection=training?practiceCollection:ownedCollection;
@@ -197,14 +202,14 @@ export default function CommanderClient(){
     return()=>window.clearInterval(id);
   },[room?.combat?.priorityDeadlineAt]);
 
-  async function startTraining(withGuide=true,generalId?:string){
+  async function startTraining(withGuide=true,generalId?:string,challenge=false){
     if(trainingStarting)return;
     setTrainingStarting(true);setError("");
     try{
       const runtime=await import("@/lib/commander-training");
-      const seed=Date.now()>>>0;
+      const seed=challenge?FORGE_CHALLENGE.seed:Date.now()>>>0;
       const next=await runtime.createCommanderTraining(seed,generalId);
-      setTrainingRuntime(runtime);setTraining(next);setTrainingGuide(withGuide);
+      setTrainingRuntime(runtime);setTraining(next);setTrainingGuide(withGuide);setForgeChallenge(challenge);setChallengeProgress([]);
       setTrainingMilestones([]);setTrainingPaused(false);setRoom(null);clearPendingCombatIntent();
     }catch(e){setError(e instanceof Error?e.message:"Não foi possível iniciar o treino.");}
     finally{setTrainingStarting(false);}
@@ -212,7 +217,7 @@ export default function CommanderClient(){
   const practiceSeed=training?.seed;
   useEffect(()=>{if(practiceSeed!==undefined)window.scrollTo({top:0,left:0,behavior:"auto"});},[practiceSeed]);
   function exitTraining(){
-    setTraining(null);setTrainingRuntime(null);setTrainingMilestones([]);setTrainingPaused(false);setError("");clearPendingCombatIntent();
+    setTraining(null);setTrainingRuntime(null);setTrainingMilestones([]);setForgeChallenge(false);setChallengeProgress([]);setTrainingPaused(false);setError("");clearPendingCombatIntent();
     void loadRooms();
   }
   useEffect(()=>{
@@ -229,6 +234,7 @@ export default function CommanderClient(){
 
   const generals=useMemo(()=>collection.filter(card=>(card.isChampion||card.isLegend)&&card.owned>countOf(deck,card.defId)),[collection,deck]);
   const selectedGeneral=collection.find(card=>card.defId===general);
+  const quickstart=useMemo(()=>buildOwnedCommanderDeck(ownedCollection,general||undefined),[ownedCollection,general]);
   const eligible=useMemo(()=>collection.filter(card=>card.defId!==general),[collection,general]);
 
   function add(defId:string){
@@ -271,7 +277,9 @@ export default function CommanderClient(){
         setTraining(next);setTrainingPaused(false);
         const milestone=commandType as TrainingMilestone;
         const track:TrainingMilestone[]=["pass_priority","play_card","cast_general","declare_attacker","declare_blocker","activate_ability"];
-        setTrainingMilestones(current=>Array.from(new Set([...current,...(track.includes(milestone)?[milestone]:[]),...(room.combat!.stack.length>0&&(commandType==="play_card"||commandType==="activate_ability")?["reaction" as const]:[])])));
+        const nextMilestones=Array.from(new Set([...trainingMilestones,...(track.includes(milestone)?[milestone]:[]),...(room.combat!.stack.length>0&&(commandType==="play_card"||commandType==="activate_ability")?["reaction" as const]:[])]));
+        setTrainingMilestones(nextMilestones);
+        if(forgeChallenge)setChallengeProgress(current=>forgeChallengeProgress(current,commandType,room.combat!.round));
       }catch(e){setError(e instanceof Error?e.message:"Jogada inválida. Consulte a fase e a prioridade.");}
       return;
     }
@@ -287,6 +295,12 @@ export default function CommanderClient(){
   const canSubmit=deck.length===COUNT&&Boolean(general)&&!busy;
   const combat=room?.combat??null;
   const viewerRuntime=combat?.seats.find(seat=>seat.seat===room?.viewerSeat);
+  const challengeGoals=useMemo(()=>[
+    {id:"play_card",label:"Jogue uma carta"},{id:"declare_attacker",label:"Declare um atacante"},{id:"activate_ability",label:"Ative uma habilidade"}
+  ] as const,[]);
+  const challengeScore=challengeProgress.length;
+  const challengeStatus=challengeScore===challengeGoals.length?"won":(combat&&(combat.round>FORGE_CHALLENGE.deadlineRound||combat.status==="completed"||viewerRuntime?.eliminated)?"lost":null);
+
   const viewerHasPriority=Boolean(combat&&room?.viewerSeat!=null&&combat.prioritySeat===room.viewerSeat&&combat.status==="active");
   const viewerIsActive=Boolean(combat&&room?.viewerSeat!=null&&combat.activeSeat===room.viewerSeat&&combat.status==="active");
   const viewerAlive=Boolean(viewerRuntime&&!viewerRuntime.eliminated&&combat?.status==="active");
@@ -305,7 +319,8 @@ export default function CommanderClient(){
     : "border-white/10 bg-black/20 text-slate-400";
   const isMainPhase=Boolean(combat?.phase==="main_1"||combat?.phase==="main_2");
   const stackTop=stackItems[stackItems.length-1];
-  const canCastGeneral=Boolean(viewerHasPriority&&viewerIsActive&&isMainPhase&&stackItems.length===0&&viewerRuntime?.general.zone==="general_zone");
+  const generalManaCost=viewerRuntime?collection.find(c=>c.defId===viewerRuntime.general.defId)?.cost:undefined;
+  const canCastGeneral=Boolean(viewerHasPriority&&viewerIsActive&&isMainPhase&&stackItems.length===0&&viewerRuntime?.general.zone==="general_zone"&&(generalManaCost===undefined||(viewerRuntime.mana??0)>=generalManaCost+GENERAL_RECAST_TAX*viewerRuntime.general.castCount));
   const canPlayPhysicalCard=Boolean(viewerHasPriority&&viewerIsActive&&isMainPhase&&viewerAlive&&stackItems.length===0);
   const inCombat=Boolean(combat?.phase==="combat");
   const battlefieldObjects=combat?.seats.flatMap(seat=>seat.battlefield||[])||[];
@@ -485,6 +500,10 @@ export default function CommanderClient(){
           <div><span className="commander-training-tag">Academia do Nexus</span><h2>Aprenda Commander jogando</h2><p>Entre sozinho com um deck de prática e enfrente três bots na mesa de quatro jogadores. Tutorial interativo por fase, sem relógio, sem custo e sem afetar ranking, coleção ou economia.</p></div>
           <div className="commander-training-actions"><button className="btn-primary" disabled={trainingStarting} onClick={()=>void startTraining(true)}>{trainingStarting?"Preparando treino…":"Iniciar tutorial contra 3 bots"}</button><button className="btn-ghost" disabled={trainingStarting} onClick={()=>void startTraining(false)}>Treinar sem guia</button></div>
         </article>
+        <article className="commander-training-entry" data-forge-challenge>
+          <div><span className="commander-training-tag">Novo · Desafio da Forja</span><h2>Prova do Eclipse</h2><p>Deck fixo de Dance Macabre, três bots, mesma abertura a cada tentativa. Jogue uma carta, declare um atacante e ative uma habilidade até a rodada 8. Sem custo, prêmio econômico ou ranking.</p></div>
+          <div className="commander-training-actions"><button className="btn-primary" disabled={trainingStarting} onClick={()=>void startTraining(true,FORGE_CHALLENGE.general,true)}>Iniciar Prova do Eclipse</button></div>
+        </article>
         <article className="commander-training-entry" data-dance-macabre-training>
           <div><span className="commander-training-tag">Dance Macabre · Playtest</span><h2>Teste os 54 Generais lendários</h2><p>Escolha seu General. Jogue gratuitamente contra três bots, com decks de teste da nova coleção e sem alterar sua conta.</p></div>
           <div className="commander-training-actions"><select aria-label="General Dance Macabre" value={danceGeneral} onChange={e=>setDanceGeneral(e.target.value)} className="rounded border border-rose-500/30 bg-[#170b15] px-3 py-3">{DANCE_MACABRE_CARDS.filter(c=>c.type==="Unit"&&c.isLegend).map(c=><option key={c.defId} value={c.defId}>{c.name}</option>)}</select><button className="btn-primary" disabled={trainingStarting} onClick={()=>void startTraining(true,danceGeneral)}>Testar Dance Macabre</button></div>
@@ -512,13 +531,17 @@ export default function CommanderClient(){
             {combat?<>{!training&&combat.mode&&combat.mode!=="normal"&&<div className="commander-team-status" data-commander-mode={combat.mode}>
               <b>{combat.mode==="duel"?(viewerIndex%2===0?"Equipe A":"Equipe B"):combat.archenemySeat===viewerIndex?"Você é o Archenemy":"Coalizão contra o Archenemy"}</b>
               <span>{combat.status==="completed"?(combat.winningSeats?.includes(viewerIndex)?"Sua equipe venceu!":"Equipe adversária venceu."):(combat.mode==="duel"?"Ataque somente os rivais; a última equipe sobrevivente vence.":"O arqui-inimigo foi sorteado. A coalizão coopera, com o chefe tendo vantagens experimentais.")}</span>
-            </div>}{combat.status==="completed"&&!training&&(!combat.mode||combat.mode==="normal")&&<div className="commander-team-status"><b>{combat.winnerSeat===viewerIndex?"Vitória!":"Partida encerrada"}</b><span>Vencedor: P{(combat.winnerSeat??0)+1}</span></div>}{training&&<CommanderTrainingGuide
+            </div>}{combat.status==="completed"&&!training&&(!combat.mode||combat.mode==="normal")&&<div className="commander-team-status"><b>{combat.winnerSeat===viewerIndex?"Vitória!":"Partida encerrada"}</b><span>Vencedor: P{(combat.winnerSeat??0)+1}</span></div>}{forgeChallenge&&training&&<div className="mb-3 rounded border border-rose-300/40 bg-rose-950/30 p-3" data-forge-challenge-score>
+              <b>Prova do Eclipse · {challengeScore}/3 objetivos · rodada {combat.round}/8</b>
+              <p className="mt-1 text-xs" aria-live="polite">{challengeStatus==="won"?"Prova concluída!":challengeStatus==="lost"?"Prova encerrada. Reinicie para tentar novamente.":"Complete as três ações legais antes da rodada 9."}</p>
+              <ul className="mt-2 flex flex-wrap gap-3 text-xs">{challengeGoals.map(goal=><li key={goal.id}>{challengeProgress.includes(goal.id)?"✓":"○"} {goal.label}</li>)}</ul>
+            </div>}{training&&<CommanderTrainingGuide
               phase={combat.phase} activeSeat={combat.activeSeat} prioritySeat={combat.prioritySeat} stackDepth={stackItems.length}
               hasAttackers={attackable.length>0} hasBlockers={incomingAttackers.length>0&&blockable.length>0}
               pendingTarget={Boolean(pendingSpellInstanceId||pendingAbility)} availableCards={Object.values(visibleHandActions).some(action=>action.enabled)}
               complete={combat.status==="completed"} winnerSeat={combat.winnerSeat} humanEliminated={Boolean(viewerRuntime?.eliminated)}
               botName={priorityHolderName||"bot"} lastAction={training.lastAction} milestones={trainingMilestones} enabled={trainingGuide}
-              onToggle={()=>setTrainingGuide(v=>!v)} onRestart={()=>void startTraining(trainingGuide,training.players[0].generalDefId.startsWith("dmc_")?training.players[0].generalDefId:undefined)} onExit={exitTraining}
+              onToggle={()=>setTrainingGuide(v=>!v)} onRestart={()=>void startTraining(trainingGuide,training.players[0].generalDefId.startsWith("dmc_")?training.players[0].generalDefId:undefined,forgeChallenge)} onExit={exitTraining}
               onContinue={trainingPaused?()=>setTrainingPaused(false):undefined}
             />}<CommanderBattlefield4P
               room={room}
@@ -669,6 +692,14 @@ export default function CommanderClient(){
         <section className="border border-white/10 bg-white/[.025] p-5">
           <h2 className="text-xl font-black">Forjar loadout Commander</h2>
           <div className="mt-4 grid grid-cols-3 gap-3 text-center"><div className="border border-white/10 p-3"><b>{deck.length}/60</b><small className="block text-slate-500">deck</small></div><div className="border border-white/10 p-3"><b>30</b><small className="block text-slate-500">Nexus</small></div><div className="border border-white/10 p-3"><b>4</b><small className="block text-slate-500">jogadores</small></div></div>
+          <div className="mt-4 rounded-lg border border-cyan-300/25 bg-cyan-950/30 p-4">
+            <h3 className="text-sm font-black text-cyan-100">Forja rápida · deck da sua coleção</h3>
+            <p className="mt-1 text-xs text-slate-300">Monta 60 cartas e um General válido com as cópias que você possui. Nada é comprado ou alterado na coleção.</p>
+            {quickstart.ok?<button className="btn-primary mt-3 w-full" disabled={busy} onClick={()=>{setDeck(quickstart.deck);setGeneral(quickstart.general)}}>Montar deck em um toque</button>:<>
+              <p role="status" className="mt-3 text-xs text-amber-100">{quickstart.reason==="general"?"Você precisa de um Champion ou Legend colecionável como General.":quickstart.reason==="region"?"Você precisa de uma carta que compartilhe a região do General.":"Ainda faltam "+quickstart.missing+" cópias válidas para as 60 cartas."} Experimente o treino gratuito sem cartas próprias.</p>
+              <button type="button" className="btn-ghost mt-3 w-full" disabled={trainingStarting||busy} onClick={()=>void startTraining(true)}>Treinar grátis na Academia</button>
+            </>}
+          </div>
           <label htmlFor="commander-loadout-general" className="mt-5 block text-xs font-black uppercase tracking-wider text-slate-500">General</label>
           <select id="commander-loadout-general" className="rf-input mt-2 w-full" value={general} onChange={e=>setGeneral(e.target.value)}><option value="">Escolha Champion ou Legend</option>{generals.map(card=><option key={card.defId} value={card.defId}>{card.name} · {card.region}</option>)}</select>
           {selectedGeneral&&<p className="mt-2 text-xs text-amber-100/70">General fora do deck: {selectedGeneral.name}</p>}

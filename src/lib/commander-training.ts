@@ -31,6 +31,8 @@ export function danceMacabreTrainingDeck(generalId:string):string[]{
  const choose=(list:CardDef[],n:number)=>list.sort((a,b)=>a.cost-b.cost||a.defId.localeCompare(b.defId)).slice(0,n);
  const nativePool=pool.filter(c=>c.type==='Unit'&&c.race===preferred);
  const active=choose(nativePool.filter(c=>c.activatedAbilities?.length),2);
+ const pact=nativePool.find(c=>c.activatedAbilities?.some(a=>["Dízimo da Noite","Marca da Alcateia","Véu da Memória","Testamento de Ossos"].some(name=>a.description.startsWith(name))));
+ if(pact&&!active.some(c=>c.defId===pact.defId))active.push(pact);
  const native=[...active,...choose(nativePool.filter(c=>!active.some(a=>a.defId===c.defId)),8-active.length)];
  const allied=choose(pool.filter(c=>c.type==='Unit'&&c.race!==preferred&&c.region===general.region),4);
  const spells=choose(pool.filter(c=>c.type==='Spell'&&c.region===general.region),6);
