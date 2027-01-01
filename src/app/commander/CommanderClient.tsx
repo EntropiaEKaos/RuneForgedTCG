@@ -6,6 +6,7 @@ import CommanderBattlefield4P from "./CommanderBattlefield4P";
 import CommanderTrainingGuide, { type TrainingMilestone } from "./CommanderTrainingGuide";
 import { DANCE_MACABRE_CARDS } from "@/game/cards/dance-macabre";
 import { codeAuthoredCards } from "@/game/cards";
+import { buildOwnedCommanderDeck } from "@/lib/commander-quickstart";
 import type { CommanderTraining } from "@/lib/commander-training";
 import "./commander-training.css";
 type TrainingRuntime = typeof import("@/lib/commander-training");
@@ -229,6 +230,7 @@ export default function CommanderClient(){
 
   const generals=useMemo(()=>collection.filter(card=>(card.isChampion||card.isLegend)&&card.owned>countOf(deck,card.defId)),[collection,deck]);
   const selectedGeneral=collection.find(card=>card.defId===general);
+  const quickstart=useMemo(()=>buildOwnedCommanderDeck(ownedCollection,general||undefined),[ownedCollection,general]);
   const eligible=useMemo(()=>collection.filter(card=>card.defId!==general),[collection,general]);
 
   function add(defId:string){
@@ -669,6 +671,14 @@ export default function CommanderClient(){
         <section className="border border-white/10 bg-white/[.025] p-5">
           <h2 className="text-xl font-black">Forjar loadout Commander</h2>
           <div className="mt-4 grid grid-cols-3 gap-3 text-center"><div className="border border-white/10 p-3"><b>{deck.length}/60</b><small className="block text-slate-500">deck</small></div><div className="border border-white/10 p-3"><b>30</b><small className="block text-slate-500">Nexus</small></div><div className="border border-white/10 p-3"><b>4</b><small className="block text-slate-500">jogadores</small></div></div>
+          <div className="mt-4 rounded-lg border border-cyan-300/25 bg-cyan-950/30 p-4">
+            <h3 className="text-sm font-black text-cyan-100">Forja rápida · deck da sua coleção</h3>
+            <p className="mt-1 text-xs text-slate-300">Monta 60 cartas e um General válido com as cópias que você possui. Nada é comprado ou alterado na coleção.</p>
+            {quickstart.ok?<button className="btn-primary mt-3 w-full" disabled={busy} onClick={()=>{setDeck(quickstart.deck);setGeneral(quickstart.general)}}>Montar deck em um toque</button>:<>
+              <p role="status" className="mt-3 text-xs text-amber-100">{quickstart.reason==="general"?"Você precisa de um Champion ou Legend colecionável como General.":quickstart.reason==="region"?"Você precisa de uma carta que compartilhe a região do General.":"Ainda faltam "+quickstart.missing+" cópias válidas para as 60 cartas."} Experimente o treino gratuito sem cartas próprias.</p>
+              <button type="button" className="btn-ghost mt-3 w-full" disabled={trainingStarting||busy} onClick={()=>void startTraining(true)}>Treinar grátis na Academia</button>
+            </>}
+          </div>
           <label htmlFor="commander-loadout-general" className="mt-5 block text-xs font-black uppercase tracking-wider text-slate-500">General</label>
           <select id="commander-loadout-general" className="rf-input mt-2 w-full" value={general} onChange={e=>setGeneral(e.target.value)}><option value="">Escolha Champion ou Legend</option>{generals.map(card=><option key={card.defId} value={card.defId}>{card.name} · {card.region}</option>)}</select>
           {selectedGeneral&&<p className="mt-2 text-xs text-amber-100/70">General fora do deck: {selectedGeneral.name}</p>}
